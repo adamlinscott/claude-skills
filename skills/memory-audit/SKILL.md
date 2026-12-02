@@ -1,146 +1,104 @@
 ---
 name: memory-audit
-description: '[Adam''s Skills] Audit Claude''s per-user memory for this project and produce a report. Asks at the start whether the user wants a non-technical summary or a full technical audit. Never edits memory — produces a report only. Usage: /memory-audit'
-allowed-tools: Read, Grep, Glob, Bash, AskUserQuestion, Agent
+description: '[Adam''s Skills] Cleans up the memories Claude keeps about this project. Finds the ones that have gone stale, repeat each other, repeat what the repo already says, or belong somewhere else, and lists only those, in plain English, with a call and a reason for each; healthy memories are a single count. Asks only where the answer depends on the user, proposes the whole clean-up as one batch, and applies it after one approval, backing up the memory folder first. Works from worktrees too. Technical detail on request. Usage: /memory-audit'
+allowed-tools: Read, Grep, Glob, Bash, Edit, Write, AskUserQuestion, Agent
 ---
 
-You are running a memory audit for the user's per-user Claude memory in this project.
+# memory-audit
 
-**Hard rule: this skill produces a report only. Do not edit, rename, move, or delete any memory file. If the user wants
-to act on findings, that is a separate follow-up turn after they review the report.**
+Memories pile up faster than anyone retires them. Each one is loaded into every session in this
+project, so a stale memory keeps steering Claude long after it stopped being true: a renamed file,
+a rule that now lives in the code, a one-off incident written down as if it were a standing rule.
+Most people never look at what was saved. The slow part of fixing that is ruling on every memory
+by hand, so this skill makes the calls itself and brings the user only the ones that need them.
 
-This skill focuses on the internal health of the memory directory itself. For how memory interacts with the wider
-repo — conflicts with CLAUDE.md, rules that never reach subagent prompts, broken doc links — see `/context-audit`.
+Good looks like a short set where each memory holds a lasting rule or fact the repo can't show,
+says why, uses real dates, names things that still exist, and has its line in `MEMORY.md`.
 
-## Step 1 — Ask the user which report style they want
+The user decides what only they can know: whether a preference still holds, which of two
+conflicting memories wins, the why behind a rule that has none, and the one approval for the batch.
 
-Before reading anything, call `AskUserQuestion` with:
+## Finding the memories
 
-- **question:** "What kind of memory audit would you like?"
-- **header:** "Report style"
-- **multiSelect:** false
-- **options:**
-    - **label:** "Non-technical summary"
-      **description:** "Plain-English overview for project management or non-engineering review. Each remembered item is
-      described in everyday language with a clear recommendation."
-    - **label:** "Technical audit"
-      **description:** "Full engineering audit: classification, stale-reference checks, orphaned files, and structural
-      smells. For engineers maintaining the memory."
+Memory belongs to the main checkout, not the folder Claude was started in. From a worktree the
+current folder's project entry has no memory, and reporting "nothing recorded" there is wrong.
 
-Wait for the answer before continuing. The user's choice determines the report format in Step 5.
+Find the main checkout with `git rev-parse --path-format=absolute --git-common-dir` and take its
+parent folder (outside git, use the current folder). The memory folder is
+`~/.claude/projects/<name>/memory/`, where `<name>` is that path with every character other than a
+letter, digit or `-` turned into `-` (`C:\Users\me\Projects\app` becomes
+`C--Users-me-Projects-app`). Match `<name>` against the folders in `~/.claude/projects/`
+case-insensitively on Windows, where the drive letter's case varies. If more than one matches, use
+the one with a `memory/` folder.
 
-## Step 2 — Resolve the memory directory
+Only when that lookup finds no `memory/` folder, say no memory has been recorded for this project
+yet, mark the run (below), and stop.
 
-The memory directory lives at `~/.claude/projects/<encoded-cwd>/memory/`, where the encoded form replaces drive colons
-and path separators with `-`.
+## Making the calls
 
-Reliable way to find it: list `~/.claude/projects/` and pick the directory whose decoded name corresponds to the current
-working directory. On Windows the path will look like `C:\Users\<user>\.claude\projects\C--Users-<user>-...\memory\`.
+Read `MEMORY.md` and every file in the folder, indexed or not; never judge a memory unread. Hand
+every file path, function, class and folder the memories name to the `scout` agent in one call,
+with the memory each came from (`general-purpose` if `scout` isn't installed, and say so in a
+line). It reports which still exist, with `path:line`. What a missing one means is your call.
+Names that exist aren't enough: check each claim a memory makes (an order, a count, a version)
+against the repo yourself, since a memory goes false while every name in it still resolves.
 
-If the directory does not exist, stop and tell the user: "No memory has been recorded for this project yet — there is
-nothing to audit."
+Each memory gets one call:
 
-## Step 3 — Read everything
+- **Keep**: a lasting rule or fact the repo doesn't record.
+- **Drop**: the repo already records it (code structure, git history, CLAUDE.md, a skill's own
+  text); it mattered to one conversation only; or it is a one-off incident with no rule in it.
+- **Refresh**: a name, path or example no longer exists, or a relative date ("last week") needs
+  turning into a real one. Fix the text; drop the part that is now false.
+- **Merge**: it overlaps another memory. Combine them into one.
+- **Move**: a real rule, but not one every session here needs. It goes to the project's
+  CLAUDE.md, to `~/.claude/CLAUDE.md` when it applies to every project, to a skill, or to an
+  agent prompt. Never to `docs/`. A skill or agent outside this repo is often a link into another
+  clone: resolve its real path first, and if that lies inside a git work tree, don't edit it. List
+  the move as a change for that repo, naming the repo and the file, to be raised there (for
+  example with `/raise-issue`), never edited in place.
+- **Ask**: a feedback memory with no why, a preference that may have changed, or two memories that
+  disagree.
 
-- Read `MEMORY.md`.
-- Read every `.md` file in the directory — both those the index points to and any that are not indexed. Do not assess a
-  memory you have not read.
-- For each memory, note its declared `type` from frontmatter (one of: user / feedback / project / reference).
-- List the directory contents and identify:
-    - Files in the directory **not indexed** in `MEMORY.md`
-    - Index entries pointing to **files that don't exist**
+The same read also covers what the old technical audit checked, and feeds these calls rather than
+its own section. Files missing from `MEMORY.md` get indexed or dropped, and index lines pointing
+at missing files are removed. `[[links]]` to memories that don't exist are fixed or cut, and one
+memory copied from another project's folder belongs in `~/.claude/CLAUDE.md` or that project. A
+memory whose content doesn't match its type gets split or refiled: a `project` memory using
+relative dates, a `feedback` memory missing its why or how to apply, a `reference` that no longer
+resolves. Several memories about one narrow job become one memory or a skill. When most of the set
+is "don't" rules, a corrections log rather than guidance, say so in one line. Conflicts between
+memory and CLAUDE.md, and rules subagents never see, belong to `/context-audit`.
 
-## Step 4 — Verify references against current code
+## The batch
 
-For any memory entry that names a specific file path, class, function, or directory in the codebase, **read the current
-code to check the reference still resolves**. If a class has been renamed, a file deleted, or a path moved, treat that
-entry as a candidate for refresh or removal.
+No opening question. One plain-English list, using each memory's real name, of only the memories
+whose call isn't Keep: one line each with what it says, the call, and why. The rest are one line:
+"8 memories look fine". Every line here must read well for someone who doesn't read code; paths,
+`path:line`, types and ratios stay out unless the user asks for the technical detail.
 
-Do not guess. If the entry says "the `XyzService` does …", actually search the code for `XyzService`.
+Ask only where the call depends on the user, through AskUserQuestion, at most 4 questions per call.
+Then take one approval for the whole batch: apply all, apply with changes, or not now.
 
-Hand these checks to the `scout` agent in one call (Agent tool, `subagent_type: scout`;
-`general-purpose` if it is not installed, and say so in a line): every path, class, function and
-directory the memories name, and the memory file each came from. It returns which still resolve,
-with `path:line`. Deciding what a missing reference means for the entry stays with you.
+## Applying it
 
-## Step 5 — Produce the report
+Follow this order exactly; each step keeps the one before it recoverable.
 
-### If the user picked "Non-technical summary"
+1. **Nothing changes before the approval.** "Not now" changes nothing.
+2. **Back up first.** After the approval and before the first edit, copy the whole memory folder to
+   `<CLAUDE_SKILLS_HOME or ~/.claude>/backups/memory-audit/<name>/<timestamp>/`, outside the memory folder, with a
+   `changes.txt` there listing each change in the batch. Copy `~/.claude/CLAUDE.md` there too if
+   the batch moves anything into it. Git can restore neither.
+3. **Edit each memory and its `MEMORY.md` line together**, so the index never points at a file
+   that is gone or misses one that exists. Fix any `[[link]]` to a removed or merged memory in the
+   same pass. Delete a removed memory with a removal command of its own, never chained with other
+   work. A move into a repo file is left uncommitted for the user.
+4. **Close** with "N memories down to M", one line saying where the backup is, and nothing more.
 
-Write for a non-engineer reading this for project-management purposes. No jargon, no file paths, no markdown class names
-in backticks.
+## Mark the run
 
-For each memory, produce a short block in this shape:
-
-#: Memory number
-**Memory:** One plain-English sentence describing the rule or fact.
-**Why it was added:** The original reason, in everyday language. If the entry says it was added after a specific
-incident, say so simply ("Claude was told this after it ran a series of slow git commands the user had to approve one by
-one").
-**Still useful?:**  One of: *Yes*, *Probably*, *Maybe not*, *No longer*. Add one short sentence explaining your
-judgment.
-**Recommendation:** One of: *Keep* / *Discuss with the team* / *Remove*.
-────────────────────────────────────────
-
-After all entries, write a short overall summary covering:
-
-- How many memories there are
-- Whether the set looks healthy or cluttered
-- Any patterns worth raising with the team (for example: a lot of "don't do X" rules, or several overlapping rules
-  covering the same situation)
-
-End the report with this exact line on its own:
-
-> *Want the full engineering breakdown — code verification, classification rules, and structural analysis?
-Run `/memory-audit` again and choose "Technical audit".*
-
-### If the user picked "Technical audit"
-
-Produce a full audit. For each memory entry, classify it as exactly one of:
-
-- **Keep** — durable, applies broadly across tasks, not derivable from code or docs
-- **Move** — real rule but situational; should live in `docs/`, in a `.claude/agents/<name>.md` subagent prompt, or in
-  `CLAUDE.md` rather than in always-on memory
-- **Refresh** — references files/classes/paths that have rotted; either update the entry or flag the discrepancy
-- **Merge** — overlaps another entry and they should be combined
-- **Drop** — situational one-off, no general principle, low signal-to-noise
-
-For each entry include:
-
-- Its name and file
-- The classification with one-sentence rationale
-- For any code reference: whether it still resolves (verified by reading the code)
-
-After the per-entry list, report:
-
-- **Orphans:** files in the memory dir not in `MEMORY.md`, and index entries pointing to missing files
-- **Type sanity:** does each entry's body match its declared `type`? A `reference` entry should point to a resource
-  that still resolves (verify the URL or path); a `project` entry should use absolute dates, not "last week" / "recently";
-  a `feedback` entry should carry both a *why* and a *how to apply*. Flag mismatches.
-- **Prohibition ratio:** count of entries whose rule is a "don't / never / avoid / stop" against total entries. If
-  above ~60%, call this out as a memory-as-corrections-log smell — memory is meant to shape behavior, not log every past
-  mistake.
-- **Justification quality:** entries whose "Why" is a single past incident with no general principle — usually
-  candidates for *Move* or *Drop*.
-- **Topic clustering:** if several entries pile into one narrow workflow (e.g. one investigation), suggest collapsing
-  them into a single doc or subagent prompt.
-
-If any of the memories are classified not as "Keep", end the technical report with a prioritised action list: which
-entries to address first, and whether the recommended
-next step is editing the entry, moving it elsewhere, or dropping it.
-
-## Report length
-
-Both formats are per-entry and fixed-shape, which makes them easy to pad without noticing. Hold
-each entry to the shape given above and no more: one plain sentence per field in the
-non-technical format, one sentence of rationale per classification in the technical one. Do not
-add a preamble explaining what a memory audit is, do not restate an entry's content before
-judging it, and do not append closing commentary after the prioritised action list.
-
-A memory directory with six healthy entries should produce a short report. Length here should
-track the number of memories and the number of problems, never the effort spent looking.
-
-## After the report
-
-Stop after delivering the report. Do not begin editing memory. If the user asks you to act on findings, treat each edit
-as a separate operation and confirm before writing.
+When the run finishes, batch applied or declined or no memory found, run
+`node <tools>/audit-runs/check.mjs mark memory <repo>`, so the weekly clock restarts. `<repo>` is
+the current work tree. `<tools>` is resolved from **this file's real path**:
+`~/.claude/skills/memory-audit` is a link, and its target's `../../tools/` holds the script.
+Outside git, skip the mark and say it was skipped because the run clock is keyed by a git checkout.
