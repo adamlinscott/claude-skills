@@ -95,6 +95,10 @@ const AGENTS = { kind: "agent", listFile: agentsListFile, sourceDir: repoAgentsD
 const MODS = { kind: "mod", listFile: modsListFile, sourceDir: repoModsDir, targetDir: globalSkillsDir };
 const globalClaudeMd = path.join(homedir(), ".claude", "CLAUDE.md");
 const globalSettings = path.join(homedir(), ".claude", "settings.json");
+// Which track this machine was set up on, for skills that behave differently on Simple
+// (/docs-audit covers only the person's own docs there). Those skills' instructions read it from
+// CLAUDE_SKILLS_HOME when it is set, as tools/audit-runs does for its own file, so it is written there.
+const installTrackFile = path.join(process.env.CLAUDE_SKILLS_HOME || path.join(homedir(), ".claude"), ".claude-skills-install.json");
 
 // The one permission rule this installer will write, and the skills that need it.
 //
@@ -226,6 +230,7 @@ if (unknownFlags.length) {
     if (plan.instructions) applyInstructionBlocks(plan.instructions, plan.mayRemoveInstructions);
     applyPrMergePermission(plan.prMerge);
     await runExtras(plan.extras, plan.guided);
+    applyTrackFile(plan.track);
     printFarewell(plan);
     await offerStar();
   }
@@ -985,6 +990,7 @@ Runs: ${e.command}`,
     prMerge: wantPrMerge,
     prune,
     guided,
+    track,
     wantsHandover,
     extras: extras.filter((e) => selectedExtras.has(e.name)),
   };
@@ -2048,6 +2054,26 @@ function applyPrMergePermission(desired) {
     fs.writeFileSync(globalSettings, serialised);
   }
   console.log(`  ${desired ? "allowed" : "removed"}  ${PR_MERGE_RULE}  (${globalSettings})`);
+}
+
+// Rewritten on every install, so switching track is picked up. An uninstall takes it away only
+// when nothing from this collection is left linked: after a partial one, the skills still here
+// would read a missing file as Advanced.
+function applyTrackFile(track) {
+  if (uninstall) {
+    const anyLeft = [SKILLS, AGENTS, MODS].some((where) => loadGroups(where).some((g) => isGroupLinked(g, where)));
+    if (!anyLeft) fs.rmSync(installTrackFile, { force: true });
+    return;
+  }
+  try {
+    fs.mkdirSync(path.dirname(installTrackFile), { recursive: true });
+    const record = { track: track === "nontech" ? "simple" : "advanced", written: new Date().toISOString() };
+    fs.writeFileSync(installTrackFile, `${JSON.stringify(record, null, 2)}\n`);
+  } catch (err) {
+    // The install itself succeeded; a missing track file only makes /docs-audit, /are-we-done and
+    // /context-audit assume Advanced.
+    console.log(`  ${style.yellow("WARNING  ")} could not write ${installTrackFile} — ${err.message}`);
+  }
 }
 
 // ── Managed instruction blocks ──────────────────────────────────────────────────────────────────

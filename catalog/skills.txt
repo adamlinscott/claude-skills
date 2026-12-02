@@ -56,7 +56,7 @@
 # A folder with no line here still installs, on its own, with no description. Blank lines and
 # lines starting with # are ignored. The installer reads this at run time.
 
-are-we-done | are-we-done | Checks whether a session can actually close: sweeps the todo list, the loose ends in the conversation, the state of your files, and any issue numbers mentioned, then tells you either "yes, done" in one line or exactly what is still undecided. Changes nothing. | on,off
+are-we-done | are-we-done | Checks whether a session can actually close: sweeps the todo list, the loose ends in the conversation, the state of your files, and any issue numbers mentioned, then tells you either "yes, done" in one line or exactly what is still undecided. It fixes nothing in your work itself. When a session closes it stops the processes the session left running, and on your yes it starts the docs, context and memory audits. | on,on
 
 assumption-inventory | assumption-inventory | DEPRECATED — use /build-it instead. Before a long job, checked what the plan took for granted — which files exist, what may be changed, what "finished" means — and asked you about anything it had to guess. /build-it now does the same work as part of pinning scope, so running both filled the same form twice. Kept only so existing installs point somewhere. | off,off
 
@@ -66,15 +66,17 @@ build-it | build-it | Builds a piece of work from wherever it is written down �
 
 check-skill-updates | check-skill-updates | Checks whether the skills on your machine are behind the copy they were installed from, and offers to bring them up to date. Mentions it at most once a day, only when you are between tasks, and never again once you have said no to a version. | on,on
 
-context-audit | context-audit | Reviews the instructions and notes Claude reads in a project, and reports what is bloated, broken, or contradicting itself. Only reports; changes nothing. | on,off | scout
+context-audit | context-audit | Reviews the instructions and notes Claude reads in a project, and finds what is bloated, broken, out of date, or contradicting itself. It proposes the fixes and makes them after your yes. | on,on | scout
 
 debrief | debrief | Reads back through your past Claude sessions to find the corrections you keep repeating, asks you why, and can write the answers up as project rules. | off,off
+
+docs-audit | docs-audit | Clears out documents in a project that Claude would otherwise trust over the code: old plans, research notes, and write-ups of how the code works. Plans and research are moved, word for word, to your issue tracker before anything is deleted. It shows you the whole list first and changes nothing until you say yes. | on,on | scout
 
 fresh-eyes | fresh-eyes | Gets a second Claude to read your finished work with no memory of the conversation, then compares that reading against what you actually asked for. Catches what was missed. | on,off | reviewer, worker
 
 goal-workflow | goal-workflow | DEPRECATED — use /build-it instead. Handed Claude a settled plan and let it build the whole thing on its own. It forced maximum effort, always split the work across sub-agents, and re-checked itself at every step — all of which current Claude models either do on their own or are actively slowed down by, which is why it stopped performing well. Kept only so existing installs point somewhere. | off,off
 
-memory-audit | memory-audit | Tells you what Claude remembers about a project and whether any of it has gone stale. Only reports; changes nothing. | on,on | scout
+memory-audit | memory-audit | Finds the memories Claude keeps about a project that have gone stale or repeat each other, and lists only those. It proposes the clean-up and makes it after your yes. | on,on | scout
 
 raise-issue | raise-issue, report-issue | Turns "the export button is broken" into a proper issue on your team's tracker. Asks a few plain questions, works out which part of the code you mean, checks nobody has reported it already, and shows you the finished issue before it files anything. | off,on | scout
 

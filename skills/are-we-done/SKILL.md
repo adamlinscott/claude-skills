@@ -1,7 +1,7 @@
 ---
 name: are-we-done
-description: '[Adam''s Skills] Deterministic close-out gate for a session or work tree. Sweeps a fixed set of sources — the todo list, this session''s own promises, git state, TODO/FIXME markers the diff introduced, test and build state, and any issue or ticket referenced — and checks that every open point has been explicitly decided: done, won''t do, deferred, or handed to another session. Strict by default, with a severity floor that lifts only on evidence of how the project actually works (CI on every push, a user who commits last). A clean sweep returns one line and one sentence, plus a line on any processes it stopped or that still hold the folder. An unclean one either asks about the genuinely ambiguous points or names the blockers to fix now, with every issue number carrying its title. It decides nothing for the user and fixes nothing, with one exception: when the answer is yes, or no only because of open questions, it stops the background shells and processes left running in the work tree, so the folder can be deleted. Use when work looks finished and you want to confirm the session can actually close — "are we done?", before ending a session, before shipping, or before handing off.'
-allowed-tools: Read, Grep, Glob, Bash, AskUserQuestion, TaskStop
+description: '[Adam''s Skills] Deterministic close-out gate for a session or work tree. Sweeps a fixed set of sources — the todo list, this session''s own promises, git state, TODO/FIXME markers the diff introduced, test and build state, and any issue or ticket referenced — and checks that every open point has been explicitly decided: done, won''t do, deferred, or handed to another session. Strict by default, with a severity floor that lifts only on evidence of how the project actually works (CI on every push, a user who commits last). A clean sweep returns one line and one sentence, plus a line on any processes it stopped or that still hold the folder, and offers the audit chain. An unclean one either asks about the genuinely ambiguous points or names the blockers to fix now, with every issue number carrying its title. It decides nothing for the user and fixes nothing, with one exception: when the answer is yes, or no only because of open questions, it stops the background shells and processes left running in the work tree, so the folder can be deleted. On a close it also offers to run the installed audits (/docs-audit, /context-audit, /memory-audit) and starts them only on the user''s yes; the gate itself still changes nothing. Use when work looks finished and you want to confirm the session can actually close — "are we done?", before ending a session, before shipping, or before handing off.'
+allowed-tools: Read, Grep, Glob, Bash, AskUserQuestion, TaskStop, Skill
 ---
 
 # are-we-done
@@ -14,7 +14,8 @@ parked with a reason is closed. An item nobody ruled on is not, however small.
 
 This skill never edits, commits, or fixes, and never decides on the user's behalf. The one thing
 it changes is process state: on a close (section 3b) it stops the background shells and processes
-left running in the work tree, without asking.
+left running in the work tree, without asking. On a close it may also start the audits, but only
+on the user's yes; any edits or commits are the audits', each made after its own approval.
 
 ## 1. Sweep (all seven, in order, every run)
 
@@ -104,7 +105,8 @@ with its `claude stop <bgId>`, and stopped only when the user asks.
 ## 4. Output — one of exactly three shapes
 
 Templates in [REFERENCE.md](REFERENCE.md). Never invent a fourth shape and never add a section
-to one. Only one pairing is allowed, and it is spelled out in C below.
+to one. Only one pairing is allowed, and it is spelled out in C below. Two additions are named
+exceptions: the `Parked:` block on A, and the one chain-offer question below.
 
 **A — Yes.** Two lines of text: a verdict line, a blank line, then one sentence naming what was
 completed *and anything parked*. Say "nothing undecided", never "nothing outstanding" — deferred
@@ -128,6 +130,11 @@ A clean close is also the one moment worth mentioning a waiting skills update: o
 `/check-skill-updates` if it is installed, before the final check, and append its single line. Never on B or C — an update
 offer beside an unanswered question or a blocker dilutes both.
 
+**The chain offer.** On a close, when any of `/docs-audit`, `/context-audit` or `/memory-audit` is
+installed, one AskUserQuestion offers to run them, after 3b and before `/check-skill-updates`. The
+default is "not now" unless one is due. The sequence, the due rule and the re-run after the chain
+are in [REFERENCE.md](REFERENCE.md) under *Chain offer*.
+
 **B — Ambiguous items exist (no blockers).** Ask, via the **AskUserQuestion** tool — one question
 per ambiguous item, max four, each offering the real options (do it now / defer / won't do).
 Open with the tool call; do not narrate the questions in prose first. Then stop and wait; the
@@ -142,10 +149,15 @@ and ambiguous items both exist, the blocker list comes first and the shape-B que
 in the same turn — that list is the only text allowed to precede them, and undecided items appear
 as questions only, never also as bullets in the list.
 
+**On the Simple install** (the install file says `"track": "simple"`, see [REFERENCE.md](REFERENCE.md)),
+B's questions and C's blockers are written for someone who does not read code: what is unfinished,
+in plain words. `file:line` appears only when the user asks for it.
+
 ## Guardrails
 
 - **Do not fix anything.** Naming a blocker is the whole job; the user decides what happens next.
-  Stopping leftover processes in 3b is the one action taken, and only on a close.
+  Stopping leftover processes in 3b is the one action taken, and only on a close. Starting the
+  audits on the user's yes hands the work to them; the gate makes no edit of its own.
 - **Do not invent closure.** If the sweep cannot establish something (a test that never ran, an
   issue title that will not resolve), that is an open point, not an assumption.
 - **A single unresolved point makes the answer no.** This gate exists to be strict; a

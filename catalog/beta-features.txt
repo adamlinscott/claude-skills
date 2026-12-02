@@ -28,4 +28,5 @@ skill        check-skill-updates
 skill        debrief
 skill        seatbelt
 instruction  clear-responses
+instruction  docs-policy
 instruction  model-calibration
