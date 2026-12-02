@@ -238,6 +238,72 @@ lets the output say nothing about processes.
    `claude stop <self.bgId>` 30 seconds later, after the reply is shown. It returns
    `releasing: {id, inSeconds}`. Never run it to test it: it stops the session that runs it.
 
+## Chain offer
+
+Docs, context and memory go stale between sessions and nobody notices, so a close is the moment to
+offer the audits. Asked every time with a yes as the default, the question gets clicked past; so the
+default is "not now" unless an audit is actually due.
+
+**Members.** In order: `/docs-audit`, `/context-audit`, `/memory-audit`. A member is installed when
+`~/.claude/skills/<name>` exists. Only installed members are offered; with none installed there is
+no offer. Without `/docs-audit` the chain starts at `/context-audit`.
+
+**Due.** Each audit keeps its own clock:
+
+```
+node <repo>/tools/audit-runs/check.mjs get <work-tree>
+```
+
+`<repo>` resolves as for the stray-processes check. It prints `audits.docs`, `audits.context` and
+`audits.memory`, each with `lastRun` (ISO time, or null for never) and `due`. Count only installed
+members: `anyDue` also covers ones that are not installed. When an installed member is due, the
+recommended first answer is **Run the chain**, and the question names each due audit and how long
+since it ran ("the docs audit has never run here; the memory audit last ran 12 days ago"). When none
+is due, **Not now** comes first. Options: **Run the chain**, **Memory only** (when `/memory-audit` is
+installed and is not the only member), **Not now**.
+
+**Simple install.** `<CLAUDE_SKILLS_HOME or ~/.claude>/.claude-skills-install.json` holds
+`{"track": "simple" | "advanced"}`; a missing file means advanced. On `simple`, this question, B's
+questions and C's blockers are worded for someone who does not read code.
+
+**Sequence on shape A.**
+
+1. Sweep, classify, verdict yes.
+2. 3b clean-up of transient processes, always before the offer, so a user who walks away from the
+   question still leaves no stray processes.
+3. The offer.
+
+On **Not now**: `/check-skill-updates` if installed, the final check, the two-line output with any
+`Stopped:`/`Still running:` and update lines, then `--release-self` if due.
+
+On **yes**:
+
+1. Print the verdict line.
+2. Run each chosen member in order with the **Skill** tool. Tell `/docs-audit` it runs inside the
+   chain, and its scope: the whole repo only when its own clock is due, otherwise the docs this branch
+   changed. On `simple` it covers only the person's own docs either way, and that run marks its
+   clock. Inside the chain `/docs-audit` does not show its own end offer of the other two audits,
+   since the chain already runs them. `/docs-audit` and `/context-audit` each commit their own repo
+   edits; `/memory-audit`'s edits are outside git. Each member marks its own clock, batch applied or
+   declined.
+3. After the last member, run the gate once more from the sweep, with no offer. That run takes the
+   Not now path above (or B or C, if the audits left something open), and is the only one that does
+   the final check and `--release-self`. When a whole-repo `/docs-audit` or a `/context-audit`
+   committed, its closing output names the `docs-audit/<date>` or `context-audit/<date>` branch,
+   the worktree path beside the repo and the unpushed commit, as left for the user to review and
+   push.
+
+**The re-run rule.** It is about commits in this tree: a whole-repo `/docs-audit` or a
+`/context-audit` commit in its own worktree does not reopen this tree's test state. A chain commit here whose paths are all docs, ADRs, READMEs or CLAUDE.md does not
+reopen test or build state: nothing that runs has changed. Unless code reads one of them: a doc
+in the scan's `readByCode`, or one carrying `docs-audit-reason: read by <file:line>`, reopens
+test state. A commit that touched a code file (a repointed comment, say) does too, and the strict
+floor applies as usual, which may give shape B.
+
+**Shape B** uses the same offer after its answers, only when they all closed the session (none is
+"do it now"), after 3b. On Not now it ends as shape B always does; on yes the dispositions take
+the verdict line's place. **Shape C** never offers.
+
 ## Output templates
 
 ### Shape A — yes

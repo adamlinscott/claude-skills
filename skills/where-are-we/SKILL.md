@@ -1,6 +1,6 @@
 ---
 name: where-are-we
-description: '[Adam''s Skills] Quick status of the current session: what is done and what is left. Checks how long it has been since the last message before this one. If the user has been active within the last half hour, it answers with just the two lists. If they have been away longer, or the gap cannot be measured, it opens with a short paragraph on what the task actually is. Grounds the lists in git and files on disk, not memory. Report only: it changes nothing and does not resume work. Triggers on /where-are-we, or on the phrase "where are we" anywhere in the user''s message, with or without a question mark.'
+description: '[Adam''s Skills] Quick status of the current session: what is done and what is left. Checks how long it has been since the last message before this one. If the user has been active within the last half hour, it answers with just the two lists, plus one line naming any due audits. If they have been away longer, or the gap cannot be measured, it opens with a short paragraph on what the task actually is. Grounds the lists in git and files on disk, not memory. Report only: it changes nothing and does not resume work. Triggers on /where-are-we, or on the phrase "where are we" anywhere in the user''s message, with or without a question mark.'
 allowed-tools: Read, Grep, Glob, Bash
 ---
 
@@ -37,7 +37,7 @@ conversation and cannot be checked, mark it *(recalled)*.
 
 ## 3. The answer
 
-**Active** — two short lists, nothing else:
+**Active** — two short lists, nothing else but the due-audits line below:
 
 **Done** — completed work, up to five bullets.
 
@@ -56,12 +56,24 @@ When away, two more things, only when they have content:
 - **Update footnote** — if `/check-skill-updates` is installed, run it after the lists and append
   its one line if it has one. Skip it if *Left* opens with a half-applied edit.
 
+**Due audits** — active or away, after everything above. Run
+`node <tools>/audit-runs/check.mjs get <repo>` (`<repo>` is the current work tree). `<tools>` is
+`../../tools/` from this file's **real path**: `~/.claude/skills/where-are-we` is a link, and
+`..` taken from the link lands in `~/.claude/`, where no tools are.
+When `anyDue` and at least one due audit is installed (`~/.claude/skills/<name>-audit` exists), end
+with one plain line naming the due audits, how long since each ran, and how to run them: "The docs
+and memory audits are due (never run here; last run 12 days ago). Say 'run the audits', or close with
+/are-we-done to be offered them." Name /are-we-done only when `~/.claude/skills/are-we-done` exists;
+otherwise name the due audits' own commands ("run /docs-audit and /memory-audit"). It runs nothing
+itself. Otherwise say nothing.
+
 Follow the *Sentence-level shaping* rules in the `ttp` skill (`../ttp/SKILL.md`, or
 `~/.claude/skills/ttp/SKILL.md` when installed) for both.
 
 ## 4. Stop
 
-No closing question, no offer to continue. If the user's message asked for something else as
+No closing question, no offer to continue. The one exception is the due-audits line above, which
+says how to run them and runs nothing. If the user's message asked for something else as
 well, answer that after the status.
 
 ## Edge cases

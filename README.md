@@ -80,7 +80,7 @@ order — though most are useful on their own, too.
 | `/ttp` | **Switch to implementation mode.** The decisions are made — turn on *To the Point* so replies lead with the substance and stay focused on shipping, not re-litigating. This is where it shines: mid-build, you want progress, not discussion. |
 | `/build-it 412` | **Build.** Point it at the work — a ticket number, the plan file you just wrote, or nothing at all, in which case it takes the plan agreed above. It reads the source and the code, asks whatever neither of those answered — the *why*, above all — pins in writing which files will change and which will not, then builds to that. The scope note is a real file, so the review below has something concrete to check against. |
 | `/fresh-eyes` | **Verify.** Confirm the build actually completed to spec, and surface any bugs or oversights that slipped in, via a blind reconciliation against the intent. |
-| `/are-we-done` | **Close the loop.** Before you call it a session, confirm nothing is still undecided — no half-decided suggestion, no unanswered question, no marker the diff left behind. A clean sweep answers in one line; otherwise it names the blockers or asks you about the open calls. |
+| `/are-we-done` | **Close the loop.** Before you call it a session, confirm nothing is still undecided — no half-decided suggestion, no unanswered question, no marker the diff left behind. A clean sweep answers in one line, and offers the audits when one is due; otherwise it names the blockers or asks you about the open calls. |
 | `/ship-it` | **Ship.** Get the verified work all the way out — merged, released, and confirmed running in every environment, production last. If the release would also carry unreleased work by other people, it names whose and asks before production. |
 | `/reground` | **Recover (as needed).** On longer follow-on sessions, if you start drifting from the main task, halt and re-anchor to codebase evidence before continuing. |
 | `/where-are-we` | **Re-enter (as needed).** Mid-session or back on Monday, ask "where are we?" and get what is done and what is left. If you have been away, it first reminds you what the task is. |
@@ -162,6 +162,13 @@ A clean sweep gets two lines and no more, plus a paste-ready `Parked:` block if 
 deferred, so the parking outlives the session that decided it (`/raise-issue` files whatever
 deserves a tracked issue). Blockers get a flat list — what broke, where, what it blocks. Genuinely open calls come back as questions with real options — do it
 now, defer, won't do — so the decision is yours to make rather than to approve. It fixes nothing and decides nothing for you, with one exception: when the answer is yes, or only open questions remain, it stops the leftover processes without asking, so the work tree folder can be deleted once the session closes. Anything kept, or held open by something outside the session, is named with its PID.
+
+On a close it also offers the audits as one chain — `/docs-audit`, then `/context-audit`, then
+`/memory-audit`, whichever are installed. The default answer is "not now" unless one of them last
+ran more than 7 days ago in this repo (or never has), in which case it is "run the chain", and the
+question says which are due. The gate itself still edits nothing; each audit proposes its own
+changes and waits for your yes. After the chain it sweeps once more, so the close-out reflects what
+the audits committed.
 
 **When to use:** the work looks finished and you are about to end the session, ship, or hand off.
 
@@ -271,7 +278,7 @@ in a message triggers it, no slash needed. It checks how long ago the last messa
 the last half hour, you get the two lists and nothing else. Longer than that, or if it cannot
 tell, it first reminds you in a few sentences what the task is, and mentions anything that changed
 in the repo while you were gone. It checks git and the files before it says anything is done.
-Report only. Replaces `/brief-me`, which is deprecated.
+When an audit is due, it ends with one line saying which and how to run it. Report only. Replaces `/brief-me`, which is deprecated.
 
 **When to use:** mid-session to see how far along the work is, or on coming back to a session
 you have lost the thread of.
@@ -293,10 +300,30 @@ the guided setup only after being named and labelled beta in the summary.
 
 **When to use:** directly, when you want to know if you are current; otherwise it finds you.
 
+### `/docs-audit`
+
+Agents trust a repo's docs over its code: given a stale doc and the code that contradicts it, they
+follow the doc. Plans, research notes and code tours pile up in `docs/` and go stale the day the
+work lands. This applies one test to every doc — *could an agent get this by reading the code?* If
+yes, it goes. Plans and research move to your issue tracker **word for word**, read back before the
+file is deleted. Decisions, the glossary, contracts and human runbooks stay;
+an ADR that grew several decisions is split into one per decision. It proposes the whole batch,
+asks only what depends on you, and commits once after your yes. A whole-repo sweep goes on its own
+branch and worktree; on the Simple install it covers only the docs you wrote or changed.
+
+Skills update on a pull, but a new one does not arrive that way: to add it to an existing install,
+re-run the installer.
+
+**When to use:** `/are-we-done` offers it; directly, when a repo's `docs/` has grown past what
+anyone reads.
+
 ### `/context-audit`
 
-Audits the context injected into every session (`CLAUDE.md`, `CONTEXT.md`, `docs/`, agents,
-memory) and flags bloat, broken links, security risks, and conflicts. Read-only.
+Audits the context loaded into every session (every level of `CLAUDE.md`, agents, settings, and
+memory where it conflicts) and finds bloat, broken pointers, security risks, and conflicts. It
+proposes the fixes, asks only what depends on you, and applies them after one approval, backing up
+any file git cannot restore first. It no longer asks for more docs: the code is the source of
+truth, and `docs/` belongs to `/docs-audit`.
 
 It also looks for **instructions that have aged badly** — lines written for an older model that
 now cause the opposite of what they were for. Mandated self-verification, shouted `CRITICAL: you
@@ -309,11 +336,13 @@ irreversible is doing real work, and only emphasis on ordinary instructions gets
 
 ### `/memory-audit`
 
-Reviews a project's per-user memory and reports — a plain-English summary or a full
-technical audit. Report only; never edits.
+Memories pile up faster than they are retired, and a stale one steers every session. This lists
+only the memories that need cleaning, each with what to do and why, and counts the healthy ones in a
+line. It asks only where the answer depends on you, then applies the batch after one approval,
+backing up the memory folder first. Works from a worktree too.
 
-**When to use:** you suspect memory has gone stale, or want an overview of what Claude
-remembers.
+**When to use:** you suspect memory has gone stale, or Claude keeps acting on something that is
+no longer true.
 
 ### `/debrief` — beta
 
@@ -414,7 +443,7 @@ machine pick Advanced because it says it is for them, and everyone else takes Si
 | Install | Who it is for |
 |---|---|
 | **Advanced install** | Developers. Every skill, and you pick which ones from a checklist. This is the default answer. |
-| **Simple install** | People who do not write code. A small set for describing problems, writing them up, and finding your place again — `/raise-issue`, `/ttp`, `/where-are-we`, `/memory-audit` — plus the agents, and plain-English replies in every project on the machine. Nothing to choose. |
+| **Simple install** | People who do not write code. A small set for describing problems, writing them up, finding your place again, and closing out — `/raise-issue`, `/ttp`, `/where-are-we`, `/are-we-done`, and the audits it offers (`/docs-audit`, `/context-audit`, `/memory-audit`) — plus the agents, and plain-English replies in every project on the machine. Nothing to choose. |
 
 > [!WARNING]
 > **Simple is not a smaller Advanced, and if you write code you do not want it.** It is a
@@ -475,6 +504,7 @@ Alongside the skills, the installer offers optional instructions for your **glob
 | Instruction | Status | What it does |
 |---|---|---|
 | `clear-responses` | beta | Plain, direct wording in every reply Claude writes to you: short sentences, active voice, one word per concept. Scoped to prose you read — never code, commits, files, reasoning, or subagent instructions, and it never downgrades a precise technical term to a vaguer one. |
+| `docs-policy` | beta | When the code and a doc that describes it disagree, follow the code and name the stale doc; on a conflict with an ADR or contract, stop and ask. Plans, research and status go to the tracker, and the repo gets only what the code cannot show. Stops most of what `/docs-audit` clears from being written. |
 | `model-calibration` | beta | Anthropic's own recommended prompt snippets, reproduced verbatim: how much Claude says, how it formats a reply, how long the files it writes run, when it narrates, when it corrects itself, when it delegates, and staying inside the scope you asked for. |
 
 `clear-responses` is useful when Claude is being read by someone less technical, or by someone
@@ -495,8 +525,11 @@ every skill would be worse. It also carries one instruction about what **not** t
 It is a real chunk of your global `CLAUDE.md` — around 135 lines — which is a cost worth knowing
 about. It replaces rather more than that in ad-hoc rules for most people.
 
+`docs-policy` is the cheap half of `/docs-audit`: it keeps new plans and code tours out of the
+repo, so the audit has less to clear. Adding it means re-running the installer with beta ticked. A direct request still wins, so asking for a doc gets you one.
+
 If you suspect a repo has accumulated the older kind, `/context-audit` now looks for exactly
-that — see its *Legacy prompting patterns* check.
+that — see its *Prompting lines written for older models* check.
 
 Each one is a file in `instructions/`, written into your `CLAUDE.md` between HTML-comment markers
 — so re-running updates it **in place**, never duplicates it, and never touches a line you wrote
