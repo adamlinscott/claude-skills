@@ -81,7 +81,7 @@ order — though most are useful on their own, too.
 | `/build-it 412` | **Build.** Point it at the work — a ticket number, the plan file you just wrote, or nothing at all, in which case it takes the plan agreed above. It reads the source and the code, asks whatever neither of those answered — the *why*, above all — pins in writing which files will change and which will not, then builds to that. The scope note is a real file, so the review below has something concrete to check against. |
 | `/fresh-eyes` | **Verify.** Confirm the build actually completed to spec, and surface any bugs or oversights that slipped in, via a blind reconciliation against the intent. |
 | `/are-we-done` | **Close the loop.** Before you call it a session, confirm nothing is still undecided — no half-decided suggestion, no unanswered question, no marker the diff left behind. A clean sweep answers in one line, and offers the audits when one is due; otherwise it names the blockers or asks you about the open calls. |
-| `/ship-it` | **Ship.** Get the verified work all the way out — merged, released, and confirmed running in every environment, production last. If the release would also carry unreleased work by other people, it names whose and asks before production. |
+| `/ship-it` | **Ship.** Take the verified work as far as the repo's `GIT_WORKFLOW.md` says shipping goes — a PR ready for review, a merge, or confirmed running in every environment up to production. The first run in a repo writes that file with `/setup-git-workflow`. If a production release would also carry unreleased work by other people, it names whose and asks first. |
 | `/reground` | **Recover (as needed).** On longer follow-on sessions, if you start drifting from the main task, halt and re-anchor to codebase evidence before continuing. |
 | `/where-are-we` | **Re-enter (as needed).** Mid-session or back on Monday, ask "where are we?" and get what is done and what is left. If you have been away, it first reminds you what the task is. |
 
@@ -174,11 +174,14 @@ the audits committed.
 
 ### `/ship-it` (and `/ship-it-now`)
 
-Merged is not shipped, and a green deploy job is not proof anything is running. This grounds
-itself first — the branches this session wrote, the PRs behind them (including the closed-unmerged
-ones that look done and aren't), the environments the repo actually defines in its own CI/CD
-files, and the route from branch to production — then lands the work, releases it, and verifies
-each environment against the deployed SHA rather than against the job going green.
+"Ship it" means different things on different teams: a PR marked ready for review, a merge to
+`main`, or a release all the way to production. So the skill doesn't guess. It follows
+`GIT_WORKFLOW.md` at the repo root: the repo's single source of truth for its branching strategy
+and release process, written as plain lists and tables so a new developer and an agent read the
+same thing. It says where a ship ends, which branches are protected and why, who reviews and who
+may merge, what agents may do, and how each environment is deployed and verified. It grounds itself in the branches this session wrote and the PRs behind them
+(including the closed-unmerged ones that look done and aren't), lands the work by the file's rules,
+and verifies each environment against the deployed SHA rather than against the job going green.
 
 The part that earns its keep is the ride-along check. On most repos a release carries everything
 sitting unreleased on the target branch, which routinely includes work by other developers and
@@ -191,7 +194,15 @@ or where resolving either way would quietly remove what the other side added.
 riding along, it just doesn't wait for you, and it needs `/ship-it` installed beside it. Both are
 offered on the developer setup only — merging and deploying to production is not a thing to hand
 someone who cannot judge what came back. Both take no arguments by default; an optional scope
-override (`only staging`) narrows which environments it deploys to.
+override (`only staging`, `just the PR`) stops them earlier on the route.
+
+If the repo has no `GIT_WORKFLOW.md`, both run `/setup-git-workflow` first. It reads branch
+protection, CI/CD workflows, deploy config, tags and recent PRs and commits, asks you whatever
+those cannot settle (always including where a ship ends and whether an agent may merge or deploy),
+and writes the file. Besides shipping it covers branch naming, commit format, hotfixes and
+rollback, so other skills can read the same file rather than each needing their own. It leaves the
+file uncommitted, because it is team policy and should go through review. Run it on its own to
+set a repo up ahead of time, or to review the file later.
 
 **When to use:** the work is done and verified and you want it live, not just merged.
 
@@ -231,7 +242,7 @@ one repo on different terms. Ships a tested `guard.mjs` hook that fails closed a
 still alive at session start.
 
 > [!IMPORTANT]
-> Three skills here have side effects, and they are different in kind. `/seatbelt` **writes files** — settings and a hook, inside your repo, on your machine. `/raise-issue` goes further and writes **outside** it, filing an issue your whole team can see. `/ship-it` goes furthest of all: it **merges and deploys**, ending at production. Everything else in this collection is read-only, apart from `/are-we-done` stopping the background processes a finished session left in its work tree. All three happen only after you confirm them — with the deliberate exception of `/ship-it-now`, which is that confirmation waived on purpose, by you, in the command you typed. `/seatbelt` stops Claude over-reaching; it is not a lock against a person who dismantles their own setup — and it says so, to your face, in the setup report.
+> Three skills here have side effects, and they are different in kind. `/seatbelt` **writes files** — settings and a hook, inside your repo, on your machine (`/setup-git-workflow` writes one too, `GIT_WORKFLOW.md`, and leaves it uncommitted). `/raise-issue` goes further and writes **outside** it, filing an issue your whole team can see. `/ship-it` goes furthest of all: it **merges and deploys**, as far as your repo's `GIT_WORKFLOW.md` says, which can be production. Everything else in this collection is read-only, apart from `/are-we-done` stopping the background processes a finished session left in its work tree. All three happen only after you confirm them — with the deliberate exception of `/ship-it-now`, which is that confirmation waived on purpose, by you, in the command you typed. `/seatbelt` stops Claude over-reaching; it is not a lock against a person who dismantles their own setup — and it says so, to your face, in the setup report.
 
 **When to use:** setting a project up for AI-assisted development, handing a repo to a
 non-technical builder, or any time you want to run auto mode without wondering what it might do.
@@ -424,7 +435,7 @@ only; it changes nothing about when a skill triggers.
 **Retired skills are not deleted.** A removed folder leaves anyone who already installed it
 holding a command that has silently stopped existing, with no clue where it went. So a retired
 skill stays in the repo, still works if you insist, and spends its retirement saying it is retired
-and naming its replacement. `deprecated.txt` lists them; the installer marks them on the
+and naming its replacement. `catalog/deprecated.txt` lists them; the installer marks them on the
 checklist, offers once to remove any you still have, and never installs one on a new machine.
 
 Two skills are retired so far, both superseded by `/build-it`. `/goal-workflow` gated on maximum

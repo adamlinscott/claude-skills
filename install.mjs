@@ -26,13 +26,13 @@
 //
 // Everything it offers is read from disk rather than hardcoded here, so this file does not need
 // editing as the collection changes:
-//   • ./skills.txt        — one checkbox per skill, its folders, a description for a person,
+//   • ./catalog/skills.txt — one checkbox per skill, its folders, a description for a person,
 //                           whether each setup defaults it on, and the agents it needs.
-//   • ./agents.txt        — the same, for the agents in ./agents, linked into ~/.claude/agents.
-//   • ./mods.txt          — the same, for the mods in ./mods, linked into ~/.claude/skills. A mod
+//   • ./catalog/agents.txt — the same, for the agents in ./agents, linked into ~/.claude/agents.
+//   • ./catalog/mods.txt — the same, for the mods in ./mods, linked into ~/.claude/skills. A mod
 //                           is a Claude Code plugin; Claude Code loads one from that folder as
 //                           <name>@skills-dir. Only linked once it has .claude-plugin/plugin.json.
-//   • ./beta-features.txt — which skills, agents, mods and instructions are still in development
+//   • ./catalog/beta-features.txt — which skills, agents, mods and instructions are still in development
 //   • ./instructions/*.md — the optional blocks offered for the global CLAUDE.md, each carrying
 //                           its own dev:/nontech: defaults
 //   • ./extras/*.md       — other people's collections, and the command that installs each. Never
@@ -55,13 +55,13 @@ const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoSkillsDir = path.join(repoRoot, "skills");
 const repoInstructionsDir = path.join(repoRoot, "instructions");
 const repoToolsDir = path.join(repoRoot, "tools");
-const betaListFile = path.join(repoRoot, "beta-features.txt");
-const skillsListFile = path.join(repoRoot, "skills.txt");
+const betaListFile = path.join(repoRoot, "catalog", "beta-features.txt");
+const skillsListFile = path.join(repoRoot, "catalog", "skills.txt");
 const repoAgentsDir = path.join(repoRoot, "agents");
-const agentsListFile = path.join(repoRoot, "agents.txt");
+const agentsListFile = path.join(repoRoot, "catalog", "agents.txt");
 const repoModsDir = path.join(repoRoot, "mods");
-const modsListFile = path.join(repoRoot, "mods.txt");
-const deprecatedListFile = path.join(repoRoot, "deprecated.txt");
+const modsListFile = path.join(repoRoot, "catalog", "mods.txt");
+const deprecatedListFile = path.join(repoRoot, "catalog", "deprecated.txt");
 const repoExtrasDir = path.join(repoRoot, "extras");
 
 // Problems found while READING the config files: a line naming folders that do not exist, a
@@ -80,9 +80,9 @@ const warnConfig = (message) => {
 const KIND_LABELS = { skill: "skill", instruction: "global instruction", agent: "agent", mod: "mod" };
 // Shown in the details panel for a skill folder with no line in skills.txt. Declared up here
 // because buildPlan() runs before the rest of the file is evaluated.
-const NO_DESCRIPTION = "No description yet — add a line for it in skills.txt.";
-const NO_AGENT_DESCRIPTION = "No description yet — add a line for it in agents.txt.";
-const NO_MOD_DESCRIPTION = "No description yet — add a line for it in mods.txt.";
+const NO_DESCRIPTION = "No description yet — add a line for it in catalog/skills.txt.";
+const NO_AGENT_DESCRIPTION = "No description yet — add a line for it in catalog/agents.txt.";
+const NO_MOD_DESCRIPTION = "No description yet — add a line for it in catalog/mods.txt.";
 const globalSkillsDir = path.join(homedir(), ".claude", "skills");
 const globalAgentsDir = path.join(homedir(), ".claude", "agents");
 // Skills and agents are linked the same way — one folder each, from the repo into ~/.claude — so
@@ -280,7 +280,7 @@ function printHelp() {
   console.log("");
   console.log("  --beta                        Include the features that are still in development.");
   console.log("  --no-beta                     Leave them out.");
-  console.log(`                                Which ones are beta is listed in beta-features.txt.`);
+  console.log(`                                Which ones are beta is listed in catalog/beta-features.txt.`);
   console.log("");
   console.log("  --add-instructions=<names>    Add these optional instruction blocks to your global");
   console.log("                                CLAUDE.md. Comma-separated, or 'all'.");

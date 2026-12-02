@@ -1,21 +1,36 @@
 ---
 name: ship-it
-description: '[Adam''s Skills] Get the work done in this conversation all the way out — merged, and deployed to every environment the repo has, production included. Grounds itself first in the branches written during this session, the open and closed PRs behind them, and the environments and CI/CD workflows the repo actually defines, then lands and releases the work and verifies each environment is running the commit. If the release would carry other people''s unreleased changes along with it, summarises whose work rides along and asks for confirmation before touching production. Takes no arguments by default; an optional scope override such as "only staging" limits which environments it deploys to. Invoke with /ship-it.'
+description: '[Adam''s Skills] Ship the work done in this conversation the way this repository says shipping works. Reads GIT_WORKFLOW.md at the repo root, the repo''s single source of truth for branching and releases, which says where a ship ends (an open pull request, a merge, staging, production), the review and merge rules, what agents may do, and each environment and how to verify it. If the file is missing it runs /setup-git-workflow to write it first. Grounds itself in the branches written during this session and the open and closed PRs behind them, then lands the work, deploys it as far as the file says, and verifies each environment is running the commit. If the release would carry other people''s unreleased changes into production, summarises whose work rides along and asks for confirmation first. Takes no arguments by default; an optional scope override such as "only staging" or "just the PR" stops it earlier. Invoke with /ship-it.'
 disable-model-invocation: true
-allowed-tools: Bash, Read, Grep, Glob, AskUserQuestion, Agent
+allowed-tools: Bash, Read, Grep, Glob, Write, Edit, AskUserQuestion, Agent
 ---
 
 # Ship It
 
-The work of this conversation is finished, or the user thinks it is. Your job is to get it
-**all the way out** — merged, released, and running in every environment this repo deploys to,
-production included — and to prove it got there rather than assume it did.
+The work of this conversation is finished, or the user thinks it is. Your job is to take it as
+far as this repository says shipping goes, which `GIT_WORKFLOW.md` defines, and to prove it got there
+rather than assume it did.
 
-Two failure modes to hold in mind. The first is stopping early: a merged PR is not a shipped
-change, and a green deploy job is not proof the environment is running your commit. The second
+Two failure modes to hold in mind. The first is stopping early: when the file says shipping ends
+in an environment, a merged PR is not a shipped change, and a green deploy job is not proof the
+environment is running your commit. The second
 is shipping more than the user knows about: on most repos a release carries everything sitting
 unreleased on the target branch, which can include work by other people and other agent
 sessions. Section 4 exists entirely for that.
+
+## 0. Read GIT_WORKFLOW.md
+
+Read `GIT_WORKFLOW.md` at the repository root (`git rev-parse --show-toplevel`). It is the
+team's source of truth for branches, reviews, releases and deploys, so follow it over anything
+this skill would otherwise assume. `Ship it ends at` in its Summary is where a ship stops:
+`pull request` (open and ready for review), `merged` (in the default branch), or the name of an
+environment in its Environments table. Below, "the end point" means that value.
+
+**If it is missing**, or is not in the setup template's format, read `../setup-git-workflow/SKILL.md`,
+relative to this file, follow it to write the file, then continue here. If that skill is not
+readable from here, stop and tell the user to install `/setup-git-workflow`, or to write
+`GIT_WORKFLOW.md` themselves. Do not guess a route. A file created this way is not part of the
+work being shipped: leave it uncommitted, and say so in the report.
 
 ## 1. Ground yourself before doing anything
 
@@ -31,38 +46,49 @@ treating as "the work" so the user can correct you.
 whose PR was closed without merging is a trap — the work looks done and is not.
 `gh pr list --state all --head <branch>` and `gh pr view` settle it.
 
-**The environments.** What this repo actually deploys, and where. Do not assume a shape. Read
-the CI/CD definitions: `.github/workflows/*`, `gh api repos/{owner}/{repo}/environments`,
-plus whatever config is present — `vercel.json`, `fly.toml`, `Procfile`, `Dockerfile`,
-`.circleci/`, `charts/`, `terraform/`. Work out from those files what triggers each deploy:
-a push to a branch, a tag or release, a manual `workflow_dispatch`, or an external system
-Claude cannot reach at all.
+**The environments.** The Environments table in `GIT_WORKFLOW.md`: what each one deploys from, what
+triggers it, and how to verify it.
 
-**The route.** The ordered path from the branch to production — for example
-`branch → PR → main → auto-deploy staging → tag → production`. Name the base branch from the
-repo, not from habit.
+**The route.** The ordered path from the branch to the end point, built from the file. For example
+`branch → PR → main → auto-deploy staging → tag → production`.
 
-If the repo defines no deploy mechanism you can see, say so and stop. Do not invent one.
+Check that the file still matches the repo where it names something concrete: the base branch
+exists, and the workflows it cites still exist and still trigger the way it says. If they do not,
+and the difference changes the route, stop and ask with AskUserQuestion: follow the file, follow
+what the repo now shows, or cancel and fix the file with `/setup-git-workflow`. Do not quietly
+follow either one.
 
 ## 2. Scope
 
-Default: **every environment, ending at production.**
+Default: **the file's end point.** When it is `pull request` or `merged`, nothing is
+deployed by this skill, and sections 4 and 5 apply only to deploys that a merge itself triggers.
 
-The user may pass an override — `only staging`, `staging only`, `skip prod`, `--env=dev,staging`.
-Honour it literally, narrowing which environments you deploy to and nothing else. Say in your
-final report which environments were deliberately left out, so a partial ship never reads as a
-finished one.
+The user may pass an override, such as `only staging`, `skip prod`, `just the PR` or
+`--env=dev,staging`. Honour it literally, as an earlier stop on the same route. An override
+never adds a stop past the end point and never changes how the file says to get there. If the user
+asks for that, tell them it needs a change to `GIT_WORKFLOW.md`. Say in your final report which stops
+were deliberately left out, so a partial ship never reads as a finished one.
 
 ## 3. Land the work
 
-Bring each branch to merged, in dependency order. Open the PR if there isn't one; if a PR was
-closed unmerged, ask before reopening — that closure may have been deliberate.
+Bring each branch in, in dependency order, as the file's Pull requests section says. Where a
+pull request is required, open it if there isn't one, and mark it ready for review if it is a
+draft. If a PR was closed unmerged, ask before reopening it, because that closure may have been
+deliberate. Where none is required, push to the branch the file names. Name and base new
+branches as Working branches says.
 
-Before merging, make sure the branch is current with its base. Rebase or merge the base in,
-whichever this repo does. On conflict, apply the policy in section 6.
+Keep the branch current with its base the way `Keep current with base` says. On conflict, apply
+the policy in section 6.
 
-Wait for required checks to pass. If a check fails on your own work, fix it — that is part of
-shipping. If it fails on something you did not touch, stop and report; do not merge around it.
+Wait for the `Required checks` to pass. If a check fails on your own work, fix it; that is part
+of shipping. If it fails on something you did not touch, stop and report. Do not merge around it.
+
+If the end point is `pull request`, stop here and report.
+
+Merge only as the Agents section's `May merge pull requests` allows, with the file's
+`Merge method`. If it is `no`, or it is `after approval` and the required `Approvals` are not in
+yet, stop at the PR that is ready for review and report what it is waiting on. Never use an admin override or a bypass to merge
+past a review or a protection rule.
 
 ## 4. The confirmation gate — what rides along
 
@@ -91,14 +117,17 @@ which is their decision to make and not yours.
 
 ## 5. Deploy, then verify
 
-Deploy to each in-scope environment in the repo's own order, lowest first, production last.
-Trigger deploys the way the repo does it — merge, tag, release, or `gh workflow run`. Watch each
-run to completion (`gh run watch`); a queued job is not a deployed one.
+Deploy to each in-scope environment in the file's order, lowest first, stopping at the end point.
+Deploy only as the Agents section's `May deploy` allows; where it does not, stop and report the
+environment as left for a person. Trigger each deploy the way its row and the Releases section
+say: merge, tag, release, or `gh workflow run`. If a deploy needs an approval the file names, ask
+for it or wait for it, never go around it. Watch each run to completion (`gh run watch`); a queued job is not a
+deployed one.
 
-Then **verify**, per environment, and prefer proof over inference: the deployed SHA from a
-health or version endpoint, `gh api .../deployments`, the platform's own CLI, or the release
-tag on the environment. If an environment cannot be verified from here, say exactly that — do
-not upgrade "the job went green" into "it is live".
+Then **verify** each environment with its Verify column, and prefer proof over inference:
+the deployed SHA from a health or version endpoint, `gh api .../deployments`, the platform's own
+CLI, or the release tag on the environment. If an environment cannot be verified from here, say
+exactly that. Do not upgrade "the job went green" into "it is live".
 
 If a deploy fails, stop the chain there. Report what failed, what is already live, and what
 your recommended next step is. Never quietly retry into production.
@@ -122,10 +151,11 @@ Everything else: resolve, note it in the final report, and keep moving.
 
 ## 7. Report
 
-Close with a short report: what shipped, which PRs merged, which environments are confirmed
-running which commit, anything deliberately skipped, any conflict you resolved on your own
-judgement, and anything still outstanding. If the work did not fully ship, say so in the first
-line rather than the last.
+Close with a short report: what shipped and where it stopped against the end point, which PRs merged
+or are waiting on review, which environments are confirmed running which commit, anything
+deliberately skipped, any conflict you resolved on your own judgement, and anything still
+outstanding. If `GIT_WORKFLOW.md` was written during this run, say that it is uncommitted and needs
+review. If the work did not reach the end point, say so in the first line rather than the last.
 
 ## 8. Close-out check, after the ship (optional)
 

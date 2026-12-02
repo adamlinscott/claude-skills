@@ -84,9 +84,11 @@ reground | reground | Stops Claude when it has wandered off the task or started 
 
 seatbelt | seatbelt, seatbelts | Decides up front what Claude may do in a project without asking, and what it must never do. Set it once, then let Claude run without watching every step. | off,off
 
-ship-it | ship-it | Takes the work from a finished session all the way out — merges it, releases it, and checks each environment is really running it, production last. If the release would carry other people's unreleased work along with it, it tells you whose and asks before touching production. Developer setups only. | on,off | reviewer
+setup-git-workflow | setup-git-workflow | Writes GIT_WORKFLOW.md: one short file, lists and tables only, that is the single place to look up how a repo works — branches and why they are protected, branch naming, commits, pull requests and reviews, who may merge, environments and deploys, releases, hotfixes, rollback, what agents may do, and what "ship it" means there. Reads what it can from the repo and asks you the rest. /ship-it runs it when the file is missing. Developer setups only. | on,off
 
-ship-it-now | ship-it-now | The same as /ship-it, but it does not stop to ask before deploying other people's unreleased work — it names whose work is going out and carries straight on to production. Needs /ship-it installed alongside it. Developer setups only. | on,off | reviewer
+ship-it | ship-it | Takes the work from a finished session as far as the repo's GIT_WORKFLOW.md says shipping goes — a pull request ready for review, a merge, or all the way to production — and checks each environment is really running it. If a production release would carry other people's unreleased work along with it, it tells you whose and asks first. Writes GIT_WORKFLOW.md with /setup-git-workflow if the repo has none. Developer setups only. | on,off | reviewer
+
+ship-it-now | ship-it-now | The same as /ship-it, but it does not stop to ask before releasing other people's unreleased work to production — it names whose work is going out and carries straight on. Needs /ship-it installed alongside it. Developer setups only. | on,off | reviewer
 
 ttp | ttp, to-the-point | Makes Claude's replies short and direct — the answer first, the detail only if you ask for it. Big decisions still come back to you. | on,on
 
