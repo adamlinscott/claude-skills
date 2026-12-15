@@ -24,9 +24,11 @@ commands and what counts as a hit.
 
 1. **Todo list** — any item not `completed`.
 2. **This session's own promises** — "I'll do X next", "leaving Y for now", "we should also Z",
-   plus any question you put to the user that never got an answer. **If the session was compacted
-   or you cannot see its start, that is itself a hit** — an empty result from a transcript you
-   can only half-read is not a clean leg, and reporting it as one is inventing closure.
+   plus any question you put to the user that never got an answer. **The transcript on disk is the
+   record, not what is left in your context.** If the session was compacted, read the part
+   compaction took out of context back from the transcript and sweep it like the rest. Compaction
+   is never itself a hit, and never a question to the user: they may not remember either. Only a
+   transcript that cannot be read is a hit.
 3. **Work tree** — `git status`: uncommitted edits, untracked files, conflict markers,
    a half-applied multi-file change, an in-progress merge or rebase.
 4. **Markers introduced by this work** — `TODO`/`FIXME`/`XXX`/`HACK` added by this session, in

@@ -209,7 +209,10 @@ thing: where the *Will not change* follow-ups go, which becomes a list in the re
 than a sentence.
 
 **When the source is the conversation**, two failure modes are specific to it. A session that has
-been compacted may have lost the reasoning behind a decision it still remembers making — say so
-rather than reconstructing it. And a goal derived from a long discussion is often the *last* thing
+been compacted may have lost the reasoning behind a decision it still remembers making. Read it
+back from the transcript, which still holds every message:
+`node <repo>/tools/transcript/read.mjs`, with `<repo>` the clone this skill
+is linked from, resolved from this file's real path. If that prints `unknown`, say the reasoning
+is lost rather than reconstructing it. And a goal derived from a long discussion is often the *last* thing
 discussed rather than the *agreed* thing; state it back explicitly, because that is the cheapest
 place to catch it.

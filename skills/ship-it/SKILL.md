@@ -37,8 +37,10 @@ work being shipped: leave it uncommitted, and say so in the report.
 Take no action until you can name, from evidence, all four of these. Read; do not recall.
 
 **The work.** What this session actually produced — the branches you created or committed to,
-and the commits on them. If the session is long or compacted and you cannot reconstruct it
-confidently, do not guess: check `git log --author` for the configured user, recent branches
+and the commits on them. If the session was compacted, read the earlier part back from the
+transcript: `node <repo>/tools/transcript/read.mjs`, with `<repo>` the clone
+this skill is linked from, resolved from this file's real path. If you still cannot reconstruct
+it confidently, do not guess: check `git log --author` for the configured user, recent branches
 (`git branch --sort=-committerdate`), and the current branch, and state which of it you are
 treating as "the work" so the user can correct you.
 

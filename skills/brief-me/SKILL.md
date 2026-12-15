@@ -78,8 +78,9 @@ Render these only if there is something real to put in them. Omit them silently 
 did not make, a base branch that advanced, uncommitted files from another session. Write it in
 plain terms: "someone changed three files in the project since Friday", not a raw `git log`.
 
-**Thin spots** — where this brief is unreliable. If the session was compacted, say so and say
-where the detail runs out. If a claim is recalled rather than verified, name it and say how to
+**Thin spots** — where this brief is unreliable. A compacted session is not one by itself (see
+*Edge cases*); only a transcript that could not be read is, and then say where the detail runs
+out. If a claim is recalled rather than verified, name it and say how to
 check. Do not narrate over a gap as though it were solid.
 
 ## 4. How to write it
@@ -117,8 +118,11 @@ skimmed. On `go`, resume normally.
 - **Fresh session, nothing in context.** Say so plainly, give the repo-state-only brief from
   step 1, and do not invent a session that did not happen. If gstack's `/context-restore` is
   installed, point at it — that skill rebuilds context from saved artifacts.
-- **Compacted session.** Write the brief from what survives, and declare the compaction under
-  *Thin spots*.
+- **Compacted session.** The transcript still holds what compaction took out of context. Run
+  `node <repo>/tools/transcript/read.mjs`, with `<repo>` the clone this skill
+  is linked from, resolved from this file's real path (`~/.claude/skills/brief-me` is a link).
+  Write the brief from it and your context together. If it prints `unknown`, write from what
+  survives and declare the gap under *Thin spots*.
 - **Short session with nothing to re-enter.** Say that in a line rather than padding six
   headings out of two exchanges.
 

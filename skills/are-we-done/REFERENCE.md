@@ -25,13 +25,30 @@ Re-read the session for commitments and loose ends, not for a summary. The phras
 
 Each of these is a hit until you can point at where it was decided.
 
-**When the transcript is not all there.** A long session may have been compacted, and the
-promises made earliest are the ones most likely to have been summarised away. If you cannot see
-the start of the session, record a hit of its own — `context: session compacted, early promises
-not visible` — and say so in the output. A yes then reads *nothing undecided in what I can still
-see*, not *nothing undecided*. Finding nothing in a source you can only half-read is not the same
-fact as that source being clean, and collapsing the two is exactly the invented closure this
-skill exists to prevent.
+**Read the whole session, not just your context.** Compaction summarises what you can see, and
+the promises made earliest are the ones most likely to have been summarised away. The transcript
+on disk still holds every message. Run this every time:
+
+```
+node <repo>/tools/transcript/read.mjs
+```
+
+`<repo>` resolves as for the stray-processes check (leg 7). The first line is JSON:
+`compactions` is how many times this session was compacted. When it is 0, your context is the
+whole session and nothing follows. Otherwise the conversation before the last compaction follows:
+what the user typed, the prose you wrote, and each question you asked with the answer that came
+back. Tool calls and their output are left out. When it is long, redirect it to a scratch file and
+grep it for the phrasings above, then read around each hit.
+
+Sweep it exactly as you sweep your context, and treat both as one conversation: a promise made
+before the compaction is closed if anything later, on either side of the line, decided it. A
+compaction summary is not the record, and when it disagrees with the transcript, the transcript
+wins.
+
+Only if the script prints `unknown`, or fails, record a hit of its own: `context: transcript
+unreadable, early promises not checked`. A yes then reads *nothing undecided in what I can still
+see*, not *nothing undecided*. Never put "was the session compacted?" or "did I promise anything
+earlier?" to the user: that hands them the sweep this skill exists to do.
 
 ### 3. Work tree
 
