@@ -81,7 +81,10 @@ well, answer that after the status.
 - **Nothing has happened yet in this session.** Say so in one line, and give the repo state from
   step 2 only if there is uncommitted work.
 - **Half-applied edit or incoherent working tree.** Put it first under *Left*, plainly.
-- **Compacted session.** Write from what survives, and say in one line where the detail runs out.
+- **Compacted session.** The transcript still holds what compaction took out of context. Run
+  `node <tools>/transcript/read.mjs` (`<tools>` as for the due-audits check)
+  and write from it and your context together. If it prints `unknown`, write from what survives
+  and say in one line where the detail runs out.
 
 ## Not this skill
 
