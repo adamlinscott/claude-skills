@@ -165,7 +165,7 @@ now, defer, won't do — so the decision is yours to make rather than to approve
 
 On a close it also offers the audits as one chain — `/docs-audit`, then `/context-audit`, then
 `/memory-audit`, whichever are installed. The default answer is "not now" unless one of them last
-ran more than 7 days ago in this repo (or never has), in which case it is "run the chain", and the
+ran more than 30 days ago in this repo, or never has (the 30 is set in `tools/audit-runs/settings.json`), in which case it is "run the chain", and the
 question says which are due. The gate itself still edits nothing; each audit proposes its own
 changes and waits for your yes. After the chain it sweeps once more, so the close-out reflects what
 the audits committed.
@@ -320,7 +320,7 @@ yes, it goes. Plans and research move to your issue tracker **word for word**, r
 file is deleted. Decisions, the glossary, contracts and human runbooks stay;
 an ADR that grew several decisions is split into one per decision. It proposes the whole batch,
 asks only what depends on you, and commits once after your yes. A whole-repo sweep goes on its own
-branch and worktree; on the Simple install it covers only the docs you wrote or changed.
+branch, opens a pull request and removes its worktree; on the Simple install it covers only the docs you wrote or changed.
 
 Skills update on a pull, but a new one does not arrive that way: to add it to an existing install,
 re-run the installer.
