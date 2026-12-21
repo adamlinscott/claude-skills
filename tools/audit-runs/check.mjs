@@ -16,8 +16,11 @@ import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 
-// How old an audit's last run may get before it counts as due again.
-const DUE_AFTER_DAYS = 7;
+// How old an audit's last run may get before it counts as due again. Set in settings.json beside
+// this file, so it can be tuned without touching the code.
+const DUE_AFTER_DAYS = JSON.parse(
+  fs.readFileSync(new URL("./settings.json", import.meta.url), "utf8"),
+).dueAfterDays;
 
 const AUDITS = ["docs", "context", "memory"];
 // Beside CLAUDE.md, never inside the repo: a timestamp written there would dirty every tree the

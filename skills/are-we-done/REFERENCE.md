@@ -65,6 +65,18 @@ Hits: uncommitted edits from this session, untracked files that look like sessio
 Uncommitted work is not automatically a blocker — plenty of sessions end with an intentionally
 dirty tree. It is a hit that needs a decision: commit, keep, or discard.
 
+Earlier audit runs, from any session:
+
+```
+node <repo>/tools/audit-runs/leftovers.mjs <work-tree>
+```
+
+Each `unshipped` run is `AMBIGUOUS`, never "left for the user": approved audit work that no PR
+carries gets forgotten. Its question names the branch and its commit subject, with **Open a PR now**
+(recommended) or **Drop it**; the gate only asks, and the answer is carried out after it as any
+other "do it now". `open`, `pushed` and `merged` runs are not hits; the audits clear their
+worktrees on their next run.
+
 ### 4. Markers introduced by this work
 
 Three legs, all of them, because a session that ends dirty is the normal case and a marker
@@ -306,9 +318,8 @@ On **yes**:
 3. After the last member, run the gate once more from the sweep, with no offer. That run takes the
    Not now path above (or B or C, if the audits left something open), and is the only one that does
    the final check and `--release-self`. When a whole-repo `/docs-audit` or a `/context-audit`
-   committed, its closing output names the `docs-audit/<date>` or `context-audit/<date>` branch,
-   the worktree path beside the repo and the unpushed commit, as left for the user to review and
-   push.
+   committed, its closing output names the pull request it opened, by link. If one could not push
+   or open its PR, that run is `unshipped` in this sweep (leg 3) and so an open point.
 
 **The re-run rule.** It is about commits in this tree: a whole-repo `/docs-audit` or a
 `/context-audit` commit in its own worktree does not reopen this tree's test state. A chain commit here whose paths are all docs, ADRs, READMEs or CLAUDE.md does not

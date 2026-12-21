@@ -176,7 +176,21 @@ confirmed filed; the rest stay and are named in the summary.
 
 ## 6. Whole-repo runs: their own branch and worktree
 
-Before the scan:
+**Earlier runs, on every run, before the scan.** `node <tools>/audit-runs/leftovers.mjs <repo>`
+lists every `docs-audit/*` and `context-audit/*` branch with a `state`. Each removal is its own
+command:
+
+- `merged`: `git worktree remove <path>` if it has one, then `git branch -D <branch>`. One line
+  says what went.
+- `open` or `pushed`: on the remote already. Remove its worktree; keep the branch for its PR. For
+  `pushed`, say gh couldn't check for a PR.
+- `unshipped`: say so first thing, with the branch and its commit subject, and ask per branch
+  (AskUserQuestion, up to four at a time): **Open a PR now** (recommended), done as in *Shipping*
+  below, or **Drop it** (remove the worktree, delete the branch).
+
+A worktree with `dirty: true` is never removed: name it and its uncommitted files.
+
+**The new run's worktree**, before the scan:
 
 ```
 git symbolic-ref --short refs/remotes/origin/HEAD          # origin/<default>; else gh repo view --json defaultBranchRef
@@ -188,6 +202,19 @@ If that branch exists already, add `-2`. Scan, file and commit in the worktree. 
 that touched each removed or split doc: `git log --all --format=%D -- <path>` (or the scan's
 `otherBranches`). On "not now", remove the worktree and then the branch, each as its own command:
 `git worktree remove <path>`, `git branch -D docs-audit/<date>`.
+
+**Shipping**, after the commit:
+
+```
+git -C <worktree> push -u origin docs-audit/<date>
+gh pr create --base <default> --head docs-audit/<date> --title "<commit subject>" --body "<the batch, as approved>"
+git worktree remove <worktree>                 # its own command, once the push succeeded
+```
+
+`glab mr create` on GitLab. If the repo has a `GIT_WORKFLOW.md`, its *Pull requests* and *Commits*
+lines set the base and title format. Never merge, whatever that file lets agents do. A failed push
+keeps the worktree, and the summary says what failed and the command that finishes it. A push with
+no PR tool gives the branch and the host's link for opening one.
 
 Other runs on the default branch: `git switch -c docs-audit/<YYYY-MM-DD>` before the first change.
 
@@ -207,7 +234,7 @@ Then the batch, grouped by kind, one line per doc with its reason:
 ```
 Docs audit: <repo>, <scope>: <n> docs, ~<tokens> tokens
 Tracker: GitHub <owner/repo> (public); this repo is private
-Branch: docs-audit/2026-11-26 in ../app-docs-audit-2026-11-26, not pushed
+Branch: docs-audit/2026-11-26, pushed as a pull request on approval
 
 To the tracker, then deleted (<n>)
   docs/designs/sync.md (14 KB) → new issue: plan, not built (none of the 6 files it names exist)
@@ -249,7 +276,8 @@ git commit -m "docs: move <n> docs to the tracker, split ADR <NNNN> (#<a>, #<b>)
 ```
 
 `git commit -- <paths>` takes only those paths, so nothing else staged rides along. Never
-`--no-verify`; a failing hook stops the run and is reported. No push.
+`--no-verify`; a failing hook stops the run and is reported. A whole-repo run then ships the branch
+and removes its worktree (§6); other runs don't push.
 
 The decision an old ADR keeps: `git log --follow --reverse --format=%h -- <old ADR>`, first line,
 then `git show <sha>:<old ADR path at that commit>`, cut to the decision the title names. If the
@@ -265,7 +293,7 @@ rewrite. If that commit only moved or imported the file, write "decided by <date
 
 ```
 Docs audit: <n> moved to the tracker, <n> deleted, <n> ADRs split, <n> kept, <n> held.
-Commit <short sha> on docs-audit/2026-11-26 (../app-docs-audit-2026-11-26), not pushed.
+Commit <short sha> on docs-audit/2026-11-26: PR #57 <url>
 Issues: #101 — <title>; #63 — <title> (comment)
 Held: docs/hosting/db.md (secret, waiting on you); docs/x.md (read-back differed at line 212)
 Docs: ~130K → ~38K tokens (estimated, bytes/4)
@@ -284,4 +312,5 @@ gh issue close <n> --reason "not planned" --comment "Restored to the repo by rev
 gh api -X DELETE repos/{owner}/{repo}/issues/comments/<id>    # a comment added to an existing issue
 ```
 
-Before the branch is merged, removing the worktree and branch (§6) is enough on the repo side.
+Before the branch is merged, closing its PR and deleting the branch (`git push origin --delete
+docs-audit/<date>`, then `git branch -D docs-audit/<date>`) is enough on the repo side.

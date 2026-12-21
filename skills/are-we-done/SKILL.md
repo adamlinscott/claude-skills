@@ -30,7 +30,8 @@ commands and what counts as a hit.
    is never itself a hit, and never a question to the user: they may not remember either. Only a
    transcript that cannot be read is a hit.
 3. **Work tree** — `git status`: uncommitted edits, untracked files, conflict markers,
-   a half-applied multi-file change, an in-progress merge or rebase.
+   a half-applied multi-file change, an in-progress merge or rebase. Plus any `/docs-audit` or
+   `/context-audit` branch whose work never shipped (no pushed branch with an open PR).
 4. **Markers introduced by this work** — `TODO`/`FIXME`/`XXX`/`HACK` added by this session, in
    unstaged, staged *and* committed changes; a committed-only sweep misses exactly the markers
    written last. An empty commit range is a range that did not resolve, not a clean sweep.

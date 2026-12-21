@@ -27,6 +27,23 @@ and module READMEs, whose descriptions are checked against the code. `docs/`
 and `CONTEXT.md` belong to `/docs-audit`: here only pointers into them are checked. A deep review
 of memory on its own belongs to `/memory-audit`.
 
+## Earlier runs first
+
+Before anything else, run `node <tools>/audit-runs/leftovers.mjs <repo>` (`<tools>` as in *Reading
+it*). It lists every `context-audit/*` and `docs-audit/*` branch an earlier run left, each with a
+`state`. Removals are each their own command, never chained:
+
+- `merged`: remove its worktree if it has one (`git worktree remove <path>`), then the branch
+  (`git branch -D <branch>`). One line says what went.
+- `open` or `pushed`: the work is on the remote. Remove its worktree; the branch stays for its PR.
+  For `pushed`, say gh couldn't check whether it has a PR.
+- `unshipped`: approved work that never shipped. Say so before the scan, naming the branch and its
+  commit subject, and ask per branch (AskUserQuestion, up to four at a time): **Open a PR now**
+  (recommended), done as step 7 of *Applying it*; or **Drop it**, which removes the worktree and
+  deletes the branch.
+
+A worktree with `dirty: true` is never removed: name it and its uncommitted files, and leave it.
+
 ## Reading it
 
 Run the scan once, redirected to a file in a `mktemp -d` folder, since its one JSON line can pass
@@ -219,6 +236,8 @@ Ask only where the fix depends on the user, through AskUserQuestion, at most 4 q
 When the batch edits repo files and the current branch isn't the default branch, ask about each of
 those files that differs between the two, since the edit is made on the default branch's copy
 (step 4 below). Then take one approval for the whole batch: apply all, apply with changes, or not now.
+When the batch edits repo files, the question says that applying also pushes a
+`context-audit/<date>` branch and opens a pull request for it.
 
 **Simple install** (`<CLAUDE_SKILLS_HOME or ~/.claude>/.claude-skills-install.json` says
 `simple`; a missing file means advanced): write the batch and questions in plain words for someone who doesn't read code, with no
@@ -230,7 +249,7 @@ are, never the word.
 Follow this order exactly; each step keeps the one before it recoverable.
 
 1. **Nothing changes before the approval.** "Not now" changes nothing and goes straight to the
-   mark in step 7.
+   mark in step 8.
 2. **Back up what git can't restore.** After the approval and before the first edit, copy every
    file outside git that the batch edits (global CLAUDE.md, user agents, user settings, memory
    files) to `<CLAUDE_SKILLS_HOME or ~/.claude>/backups/context-audit/<timestamp>/`, keeping each
@@ -246,7 +265,17 @@ Follow this order exactly; each step keeps the one before it recoverable.
 5. **Edit**, leaving installer-owned blocks and other repos' files alone.
 6. **One commit of exactly the batch's repo paths**, when it edited any: `git add -- <new paths>`
    first, since `git commit -- <paths>` refuses a file git has never seen, then
-   `git commit -- <paths>`. Never skip hooks. **No push**: that stays with the user's normal flow.
-7. **Close** with what changed, the commit, its branch and worktree (left for the user to push), and
-   where the backup is. Then, applied or declined, run
-   `node <tools>/audit-runs/check.mjs mark context <repo>`, so the weekly clock restarts.
+   `git commit -- <paths>`. Never skip hooks.
+7. **Ship it, then remove the worktree.** An unpushed commit in a sibling folder is approved work
+   nobody will see again. Push the branch (`git -C <worktree> push -u origin <branch>`) and open a
+   pull request into the default branch, titled with the commit subject and listing the batch's
+   changes: `gh pr create --base <default> --head <branch>` on GitHub, `glab mr create` on GitLab.
+   If the repo has a `GIT_WORKFLOW.md`, its *Pull requests* and *Commits* lines set the base and
+   the title format. Never merge it, whatever that file lets agents do. Once the push succeeds,
+   remove the worktree (`git worktree remove <path>`, its own command); the branch stays for the
+   PR. If the push fails, keep the worktree and say what failed and the command that finishes it.
+   If the push worked but no PR could be opened, give the branch and the host's link for opening
+   one.
+8. **Close** with what changed, the pull request's link (never a folder path), and where the backup
+   is. Then, applied or declined, run `node <tools>/audit-runs/check.mjs mark context <repo>`, so
+   the clock restarts.

@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: '[Adam''s Skills] Sorts a repo''s docs with one test: could an agent get this by reading the code? Docs that pass the test stay in a fixed home (ADRs, the glossary, docs/agents/, contracts, human runbooks, or a doc kept on purpose and marked once). Plans, designs and research move to the issue tracker verbatim, are read back, and only then are deleted. How-it-works docs are deleted, ADRs holding several decisions are split, and every link to a removed doc is repointed. It proposes one batch, applies it after one approval, and commits once without pushing. A whole-repo sweep goes on its own branch and worktree. On the Simple install it covers only the docs the person wrote or changed. Use when docs/ has grown, when agents follow plans or stale docs over the code, or when /are-we-done offers the audit chain.'
+description: '[Adam''s Skills] Sorts a repo''s docs with one test: could an agent get this by reading the code? Docs that pass the test stay in a fixed home (ADRs, the glossary, docs/agents/, contracts, human runbooks, or a doc kept on purpose and marked once). Plans, designs and research move to the issue tracker verbatim, are read back, and only then are deleted. How-it-works docs are deleted, ADRs holding several decisions are split, and every link to a removed doc is repointed. It proposes one batch, applies it after one approval, and commits once. A whole-repo sweep goes on its own branch and worktree, is pushed as a pull request, and removes its worktree; each run first clears up what earlier audit runs left. On the Simple install it covers only the docs the person wrote or changed. Use when docs/ has grown, when agents follow plans or stale docs over the code, or when /are-we-done offers the audit chain.'
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write, AskUserQuestion, Agent, Skill
 ---
 
@@ -150,7 +150,9 @@ Follow it exactly. Every step guards the one before it from being undone.
 3. **File** every issue and comment.
 4. **Read each one back** and compare with `same`. A mismatch holds that doc; it is not deleted.
 5. **Only then change files.** A doc whose text isn't verifiably in the tracker is never deleted.
-6. **Branch first.** On the default branch, create a branch before the first change. A whole-repo
+6. **Branch first.** Before anything else, deal with what earlier audit runs left: merged ones are
+   cleared away, and work that never shipped is named first thing, with a choice to open its PR or
+   drop it (REFERENCE §6). On the default branch, create a branch before the first change. A whole-repo
    run always works on a new `docs-audit/<date>` branch from the default branch, in its own
    worktree beside the repo, so a repo-wide purge never lands in a feature PR. That worktree is
    made before the scan, so the batch describes the default branch. It is the one thing made
@@ -164,17 +166,19 @@ Follow it exactly. Every step guards the one before it from being undone.
    empties (README tables, CLAUDE.md), found with `git grep -n "docs/<folder>/"`, since the scan
    reports links to files only. CLAUDE.md edits are listed in the batch.
 9. **One commit of exactly the batch's paths**, naming the issues. Never skip hooks; a failing
-   hook stops the run. **No push**: that stays with the user's normal flow.
+   hook stops the run. A whole-repo run then pushes its branch, opens a pull request (never merged
+   by the run) and removes its worktree (REFERENCE §6), so approved work can't sit unseen in a
+   sibling folder. Other runs don't push: their commit is on the branch the user is working on.
 10. Print the summary, with the token line.
 
 ## Scope
 
 - **Run directly:** the whole repo.
 - **Run from `/are-we-done`'s chain:** the whole repo when the `docs` audit is due (`audit-runs
-  get`, over 7 days or never); otherwise the docs this branch added or changed against the default
+  get`, over its window or never); otherwise the docs this branch added or changed against the default
   branch, plus the docs they link to.
 - **Simple install** (the install track file says `simple`): only the docs the person wrote or
-  changed, from their own commits plus uncommitted files. Never a whole-repo sweep, and the 7-day
+  changed, from their own commits plus uncommitted files. Never a whole-repo sweep, and the due
   rule doesn't apply, because a person who doesn't read code can't judge a repo-wide purge. Write
   the batch and questions in plain words there, keeping the real names.
 
@@ -185,7 +189,7 @@ payoff, and on later runs any regrowth. A declined batch still prints it, with t
 marked as projected.
 
 **Mark the run.** After a whole-repo run, applied or declined, run `audit-runs mark docs`, so the
-7-day clock restarts. On the Simple track every run is the full run, so it marks the clock too.
+clock restarts. On the Simple track every run is the full run, so it marks the clock too.
 Branch-scoped chain runs on the advanced track leave it alone; they didn't sweep the repo.
 
 **Offer the other audits.** Memories and always-loaded context go stale as often as docs, and

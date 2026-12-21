@@ -48,6 +48,7 @@ function run(...args) {
 }
 
 const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const windowDays = JSON.parse(fs.readFileSync(new URL("./settings.json", import.meta.url), "utf8")).dueAfterDays;
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
 const reset = () => fs.rmSync(statePath, { force: true });
 
@@ -64,7 +65,7 @@ group("Never run");
   check("exits 0", code === 0);
   check("every audit is due", Object.values(json.audits).every((a) => a.due && a.lastRun === null), JSON.stringify(json));
   check("anyDue is true", json.anyDue === true);
-  check("reports the 7-day window", json.dueAfterDays === 7);
+  check("reports the window from settings.json", json.dueAfterDays === windowDays);
 }
 
 // ── A run just finished ─────────────────────────────────────────────────────────────────────────
@@ -90,10 +91,10 @@ group("Mark, then get");
 // ── Age of the last run ─────────────────────────────────────────────────────────────────────────
 group("Age");
 {
-  fs.writeFileSync(statePath, JSON.stringify({ [key]: { docs: daysAgo(3), context: daysAgo(8) } }));
+  fs.writeFileSync(statePath, JSON.stringify({ [key]: { docs: daysAgo(windowDays - 1), context: daysAgo(windowDays + 1) } }));
   const { json } = run("get", repo);
-  check("a run 3 days old is not due", json.audits.docs.due === false, JSON.stringify(json.audits.docs));
-  check("a run 8 days old is due", json.audits.context.due === true, JSON.stringify(json.audits.context));
+  check("a run just inside the window is not due", json.audits.docs.due === false, JSON.stringify(json.audits.docs));
+  check("a run just past the window is due", json.audits.context.due === true, JSON.stringify(json.audits.context));
   check("an audit with no entry is still due", json.audits.memory.due === true);
 }
 
