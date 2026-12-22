@@ -7,7 +7,7 @@
   "description": "Lifecycle gates for Claude Code: ground a plan, verify a diff, audit context, and set up per-repo permissions.",
   "plugins": [
     {
-      "name": "claude-skills",
+      "name": "adams-skills",
       "source": "./",
       "description": "Skills that add lifecycle gates around planning, building and shipping with Claude Code: build-it, fresh-eyes, are-we-done, ship-it, reground, where-are-we, ttp, context-audit, memory-audit, check-skill-updates, debrief, seatbelt, and raise-issue.",
       "author": {
