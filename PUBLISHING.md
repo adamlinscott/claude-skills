@@ -37,16 +37,18 @@ this an easy thing to forget — check both when you add a skill.
 ## Publishing, when you want to
 
 1. **Pick the final marketplace name.** It is public — users type it as
-   `/plugin install claude-skills@adamlinscott-claude-skills`. Each user can register only one
+   `/plugin install adams-skills@adamlinscott-claude-skills`. Each user can register only one
    marketplace per name. A set of names is reserved for Anthropic (`claude-plugins-official`,
    `agent-skills`, `anthropic-*` and others); anything that impersonates an official source is
-   blocked at load time, not just at registration.
+   blocked at load time, not just at registration. The plugin name has its own rule: it cannot start
+   with `claude-`, `anthropic-` or `cc-plugin-`, which is why the plugin is `adams-skills` while the
+   repo is `claude-skills`. Run `claude plugin validate .` before publishing.
 2. **Push to the default branch.** The marketplace is served from the repo itself; there is no
    registry to submit to and no review queue.
 3. **Test the real path before telling anyone.** In a scratch directory:
    ```
    /plugin marketplace add adamlinscott/claude-skills
-   /plugin install claude-skills@adamlinscott-claude-skills
+   /plugin install adams-skills@adamlinscott-claude-skills
    ```
    Then confirm the skills actually appear and run.
 4. **Announce with both routes.** Developers keep `node install.mjs`; everyone else gets the two
@@ -55,7 +57,7 @@ this an easy thing to forget — check both when you add a skill.
 ## Things that will bite you
 
 **Invocation changes.** Plugin skills are namespaced by plugin name. `/seatbelt` becomes
-`/claude-skills:seatbelt`. Any documentation, and any skill that tells the user to run another
+`/adams-skills:seatbelt`. Any documentation, and any skill that tells the user to run another
 skill, needs to survive both forms. The `/seatbelts` alias exists partly for this reason —
 people will fumble the exact name either way.
 
