@@ -226,9 +226,11 @@ branching first if the current branch is the default one. Commit code only: the 
 outside the tree and stays out of every commit. It never pushes, and never opens a PR; that is
 `/ship-it`.
 
-**If the scope note turns out to be wrong** — the real change is bigger than it looked, or a
-blocker sits outside the boundary — stop and say so. Update the note, show what changed, and get a
-yes. Do not quietly widen the scope you just wrote down; that is the specific failure this whole
+**If the scope note turns out to be wrong**, what matters is whether the edge held. When the change
+is bigger than it looked but the same shape, add the extra files to *Will change*, keep going, and
+say so in the report. When a blocker sits outside the boundary, or something on *Will not change*
+turns out to be load-bearing, stop and say so: update the note, show what changed, and get a yes
+([REFERENCE.md §4](REFERENCE.md)). Do not quietly widen the scope you just wrote down; that is the specific failure this whole
 skill is arranged to prevent.
 
 ## 6. Report and hand off
