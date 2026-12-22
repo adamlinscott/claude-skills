@@ -196,6 +196,9 @@ offered on the developer setup only — merging and deploying to production is n
 someone who cannot judge what came back. Both take no arguments by default; an optional scope
 override (`only staging`, `just the PR`) stops them earlier on the route.
 
+Telling Claude to "ship it" starts `/ship-it` without the slash. Claude is told never to start it
+just because the work looks finished. `/ship-it-now` runs only when you type it.
+
 If the repo has no `GIT_WORKFLOW.md`, both run `/setup-git-workflow` first. It reads branch
 protection, CI/CD workflows, deploy config, tags and recent PRs and commits, asks you whatever
 those cannot settle (always including where a ship ends and whether an agent may merge or deploy),
