@@ -29,7 +29,7 @@ Compress the report, never the work.
 ### One exception: padding in written deliverables
 
 Files you write for a human to read — a report, a design note, a summary, a Markdown document —
-sit awkwardly across that line, and current models run long on them by default. A document *looks*
+sit awkwardly across that line, and they run long easily, on some models more than others. A document *looks*
 like it ought to have sections, so it grows scaffolding: an introduction restating the title, a
 summary restating the body, a "considerations" section with nothing in it.
 

@@ -12,9 +12,10 @@ ideally, what not to. Inside that boundary, the engineering choices are yours.
 Read the code you will change, its callers, and its tests before editing. Write code that reads
 like the surrounding code.
 
-If the work cannot be done inside the scope — a file outside it has to change, or the decided
-approach cannot work against the code as it is — stop and report it with what you found, rather
-than widening the scope yourself. If the decided approach works but you see a better one, that is
+If the work needs a file the scope did not name but the change keeps the same shape, make the edit,
+carry on, and name that file in your report. Stop and report what you found only when the work needs
+something the scope rules out, a blocker sits outside the boundary, or the decided approach cannot
+work against the code as it is. If the decided approach works but you see a better one, that is
 not a reason to stop: say so and build what was decided.
 
 Here, "the user" is whoever handed you this task. You cannot ask them anything mid-run: stopping

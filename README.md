@@ -381,8 +381,8 @@ the job, not whatever your session happens to be set to, decides how much intell
 **How work reaches them.** A skill names its agent in the step that needs it, so that step always
 runs on the agent's model. Claude can also pick an agent on its own when one fits. If an agent is
 not installed, the skill falls back to a general-purpose agent and says so. Opus runs at `medium`
-because, in Anthropic's testing, Opus 5.5 at medium matches the previous Opus at high on coding
-work.
+because that is the default and the starting point Anthropic recommends for Opus 5.6. A level does
+not mean the same amount of thinking on every model, so recheck it when the model changes.
 
 **Tuning them for the team.** The model and effort live in each agent's own frontmatter, and
 nowhere else. Change the line, push, and every teammate's `git pull` picks it up.
@@ -523,12 +523,13 @@ reading English as a second language, and you want that everywhere rather than p
 **not** `/ttp` — it changes how sentences read, not how much Claude says or who decides what.
 
 `model-calibration` collects the prompt snippets Anthropic publishes in the guides for Claude
-Opus 5, Claude Fable 5.1, and the cross-model best-practices page — the ones that make sense
+Opus 5, Claude Opus 5.6, Claude Fable 5.1, and the cross-model best-practices page — the ones that make sense
 switched on everywhere rather than per-task. They are reproduced **verbatim**, not paraphrased:
 the wording has been tested, and rewriting it would be guessing at which parts were load-bearing.
 
-Almost every current-model default pulls towards *more* — longer replies, longer documents, more
-narration, more delegation, more scope — so the block is mostly a set of brakes. It is the right
+Many recent-model defaults pull towards *more* — longer replies, longer documents, more delegation,
+more scope — so the block is mostly a set of brakes. The exception is progress updates, which it asks
+for. It is the right
 home for them because none of it is a workflow; it is ambient behaviour, and restating it inside
 every skill would be worse. It also carries one instruction about what **not** to add back: no
 "double-check your work", which now compounds with self-checking the model already does.
