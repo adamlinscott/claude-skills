@@ -193,7 +193,9 @@ clock restarts. On the Simple track every run is the full run, so it marks the c
 Branch-scoped chain runs on the advanced track leave it alone; they didn't sweep the repo.
 
 **Offer the other audits.** Memories and always-loaded context go stale as often as docs, and
-mostly unnoticed. So end with one AskUserQuestion offering the installed ones: both (context, then
-memory), memory only, context only, or not now. Recommend the ones whose clock is due
-(`audit-runs get`), else not now. A yes runs them in that order. The one exception:
-skip this offer when the run was started by `/are-we-done`'s chain, which already includes them.
+mostly unnoticed. So check their clocks (`audit-runs get`), counting only the installed ones. When one
+is due, end with one AskUserQuestion: both (context, then memory), memory only, context only, or not
+now, with the due ones first and recommended. A yes runs them in that order. When none is due, don't
+ask: end with one line saying they were skipped, how long since each ran, and the commands to run
+them anyway. Skip the offer and the line when the run was started by `/are-we-done`'s chain, which
+already includes them.
