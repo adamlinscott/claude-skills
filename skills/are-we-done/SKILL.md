@@ -1,6 +1,6 @@
 ---
 name: are-we-done
-description: '[Adam''s Skills] Deterministic close-out gate for a session or work tree. Sweeps a fixed set of sources — the todo list, this session''s own promises, git state, TODO/FIXME markers the diff introduced, test and build state, and any issue or ticket referenced — and checks that every open point has been explicitly decided: done, won''t do, deferred, or handed to another session. Strict by default, with a severity floor that lifts only on evidence of how the project actually works (CI on every push, a user who commits last). A clean sweep returns one line and one sentence, plus a line on any processes it stopped or that still hold the folder, and offers the audit chain. An unclean one either asks about the genuinely ambiguous points or names the blockers to fix now, with every issue number carrying its title. It decides nothing for the user and fixes nothing, with one exception: when the answer is yes, or no only because of open questions, it stops the background shells and processes left running in the work tree, so the folder can be deleted. On a close it also offers to run the installed audits (/docs-audit, /context-audit, /memory-audit) and starts them only on the user''s yes; the gate itself still changes nothing. Use when work looks finished and you want to confirm the session can actually close — "are we done?", before ending a session, before shipping, or before handing off.'
+description: '[Adam''s Skills] Deterministic close-out gate for a session or work tree. Sweeps a fixed set of sources — the todo list, this session''s own promises, git state, TODO/FIXME markers the diff introduced, test and build state, and any issue or ticket referenced — and checks that every open point has been explicitly decided: done, won''t do, deferred, or handed to another session. Strict by default, with a severity floor that lifts only on evidence of how the project actually works (CI on every push, a user who commits last). A clean sweep returns one line and one sentence, plus a line on any processes it stopped or that still hold the folder, and one on the audits when none is due. An unclean one either asks about the genuinely ambiguous points or names the blockers to fix now, with every issue number carrying its title. It decides nothing for the user and fixes nothing, with one exception: when the answer is yes, or no only because of open questions, it stops the background shells and processes left running in the work tree, so the folder can be deleted. On a close, when an installed audit (/docs-audit, /context-audit, /memory-audit) is due, it asks whether to run them and starts them only on the user''s yes; the gate itself still changes nothing. Use when work looks finished and you want to confirm the session can actually close — "are we done?", before ending a session, before shipping, or before handing off.'
 allowed-tools: Read, Grep, Glob, Bash, AskUserQuestion, TaskStop, Skill
 ---
 
@@ -108,8 +108,9 @@ with its `claude stop <bgId>`, and stopped only when the user asks.
 ## 4. Output — one of exactly three shapes
 
 Templates in [REFERENCE.md](REFERENCE.md). Never invent a fourth shape and never add a section
-to one. Only one pairing is allowed, and it is spelled out in C below. Two additions are named
-exceptions: the `Parked:` block on A, and the one chain-offer question below.
+to one. Only one pairing is allowed, and it is spelled out in C below. Three additions are named
+exceptions: the `Parked:` block on A, and either the chain-offer question or the `Audits:` line
+below.
 
 **A — Yes.** Two lines of text: a verdict line, a blank line, then one sentence naming what was
 completed *and anything parked*. Say "nothing undecided", never "nothing outstanding" — deferred
@@ -133,10 +134,12 @@ A clean close is also the one moment worth mentioning a waiting skills update: o
 `/check-skill-updates` if it is installed, before the final check, and append its single line. Never on B or C — an update
 offer beside an unanswered question or a blocker dilutes both.
 
-**The chain offer.** On a close, when any of `/docs-audit`, `/context-audit` or `/memory-audit` is
-installed, one AskUserQuestion offers to run them, after 3b and before `/check-skill-updates`. The
-default is "not now" unless one is due. The sequence, the due rule and the re-run after the chain
-are in [REFERENCE.md](REFERENCE.md) under *Chain offer*.
+**The chain offer.** On a close, check whether any installed audit (`/docs-audit`, `/context-audit`,
+`/memory-audit`) is due, after 3b and before `/check-skill-updates`. When one is, a single
+AskUserQuestion offers to run them, with running them first and recommended. When none is, ask
+nothing: end the output with one `Audits:` line saying they were skipped and giving their commands.
+The due rule, the line, the sequence and the re-run after the chain are in
+[REFERENCE.md](REFERENCE.md) under *Chain offer*.
 
 **B — Ambiguous items exist (no blockers).** Ask, via the **AskUserQuestion** tool — one question
 per ambiguous item, max four, each offering the real options (do it now / defer / won't do).

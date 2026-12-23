@@ -270,12 +270,12 @@ lets the output say nothing about processes.
 ## Chain offer
 
 Docs, context and memory go stale between sessions and nobody notices, so a close is the moment to
-offer the audits. Asked every time with a yes as the default, the question gets clicked past; so the
-default is "not now" unless an audit is actually due.
+offer the audits. Asked every time, the question gets clicked past; so it is asked only when an audit
+is due, and otherwise one line says they were skipped and how to run them anyway.
 
 **Members.** In order: `/docs-audit`, `/context-audit`, `/memory-audit`. A member is installed when
-`~/.claude/skills/<name>` exists. Only installed members are offered; with none installed there is
-no offer. Without `/docs-audit` the chain starts at `/context-audit`.
+`~/.claude/skills/<name>` exists. Only installed members are offered or named; with none installed
+there is no offer and no line. Without `/docs-audit` the chain starts at `/context-audit`.
 
 **Due.** Each audit keeps its own clock:
 
@@ -285,25 +285,33 @@ node <repo>/tools/audit-runs/check.mjs get <work-tree>
 
 `<repo>` resolves as for the stray-processes check. It prints `audits.docs`, `audits.context` and
 `audits.memory`, each with `lastRun` (ISO time, or null for never) and `due`. Count only installed
-members: `anyDue` also covers ones that are not installed. When an installed member is due, the
-recommended first answer is **Run the chain**, and the question names each due audit and how long
-since it ran ("the docs audit has never run here; the memory audit last ran 12 days ago"). When none
-is due, **Not now** comes first. Options: **Run the chain**, **Memory only** (when `/memory-audit` is
-installed and is not the only member), **Not now**.
+members: `anyDue` also covers ones that are not installed.
+
+- **An installed member is due:** ask. The question names each due audit and how long since it ran
+  ("the docs audit has never run here; the memory audit last ran 34 days ago"). Options, in this
+  order: **Run the chain (Recommended)**, **Memory only** (when `/memory-audit` is installed and is
+  not the only member), **Not now**.
+- **None is due:** do not ask. The last line of the output, after any clean-up, `Parked:` and update
+  lines, says so, with how long since each installed member ran and its command:
+
+  ```
+  Audits: skipped, none due (context and memory last ran 20 days ago). To run one anyway: `/context-audit` or `/memory-audit`.
+  ```
 
 **Simple install.** `<CLAUDE_SKILLS_HOME or ~/.claude>/.claude-skills-install.json` holds
-`{"track": "simple" | "advanced"}`; a missing file means advanced. On `simple`, this question, B's
-questions and C's blockers are worded for someone who does not read code.
+`{"track": "simple" | "advanced"}`; a missing file means advanced. On `simple`, this question, the
+`Audits:` line, B's questions and C's blockers are worded for someone who does not read code.
 
 **Sequence on shape A.**
 
 1. Sweep, classify, verdict yes.
 2. 3b clean-up of transient processes, always before the offer, so a user who walks away from the
    question still leaves no stray processes.
-3. The offer.
+3. The due check, and the offer when an installed member is due.
 
-On **Not now**: `/check-skill-updates` if installed, the final check, the two-line output with any
-`Stopped:`/`Still running:` and update lines, then `--release-self` if due.
+On **Not now**, or when there was no offer: `/check-skill-updates` if installed, the final check, the
+two-line output with any `Stopped:`/`Still running:` and update lines, plus the `Audits:` line when
+none was due, then `--release-self` if due.
 
 On **yes**:
 
@@ -315,7 +323,8 @@ On **yes**:
    since the chain already runs them. `/docs-audit` and `/context-audit` each commit their own repo
    edits; `/memory-audit`'s edits are outside git. Each member marks its own clock, batch applied or
    declined.
-3. After the last member, run the gate once more from the sweep, with no offer. That run takes the
+3. After the last member, run the gate once more from the sweep, with no offer and no `Audits:`
+   line. That run takes the
    Not now path above (or B or C, if the audits left something open), and is the only one that does
    the final check and `--release-self`. When a whole-repo `/docs-audit` or a `/context-audit`
    committed, its closing output names the pull request it opened, by link. If one could not push
@@ -328,9 +337,9 @@ in the scan's `readByCode`, or one carrying `docs-audit-reason: read by <file:li
 test state. A commit that touched a code file (a repointed comment, say) does too, and the strict
 floor applies as usual, which may give shape B.
 
-**Shape B** uses the same offer after its answers, only when they all closed the session (none is
-"do it now"), after 3b. On Not now it ends as shape B always does; on yes the dispositions take
-the verdict line's place. **Shape C** never offers.
+**Shape B** uses the same offer or line after its answers, only when they all closed the session (none
+is "do it now"), after 3b. On Not now, or with nothing due, it ends as shape B always does; on yes the dispositions take
+the verdict line's place. **Shape C** never offers and never adds the line.
 
 ## Output templates
 
@@ -343,7 +352,7 @@ Done — nothing undecided.
 ```
 
 Two lines of text, one blank line between them. That is the whole output, apart from the clean-up
-line below and the deferral block.
+line below, the deferral block, an update line, and the `Audits:` line (*Chain offer*).
 
 **The clean-up line.** When 3b stopped or kept something, or the final check's `deletable` is false
 (then it is mandatory and names every holder); otherwise nothing.
@@ -357,7 +366,7 @@ Still running: this session (background) — it stops itself in 30 s (`claude st
 ```
 
 Resist every urge to add anything else: no bullet list of what was done, no "let me know if", no next steps, no caveat.
-The brevity is the signal that the sweep came back clean; a mandatory clean-up line does not change that.
+The brevity is the signal that the sweep came back clean; the named lines above do not change that.
 
 **The deferral block.** When anything was parked, the two lines may be followed by a block the
 user can lift straight out — nothing else. One line per deferred item: what it is, why it was

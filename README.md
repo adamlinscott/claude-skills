@@ -80,7 +80,7 @@ order — though most are useful on their own, too.
 | `/ttp` | **Switch to implementation mode.** The decisions are made — turn on *To the Point* so replies lead with the substance and stay focused on shipping, not re-litigating. This is where it shines: mid-build, you want progress, not discussion. |
 | `/build-it 412` | **Build.** Point it at the work — a ticket number, the plan file you just wrote, or nothing at all, in which case it takes the plan agreed above. It reads the source and the code, asks whatever neither of those answered — the *why*, above all — pins in writing which files will change and which will not, then builds to that. The scope note is a real file, so the review below has something concrete to check against. |
 | `/fresh-eyes` | **Verify.** Confirm the build actually completed to spec, and surface any bugs or oversights that slipped in, via a blind reconciliation against the intent. |
-| `/are-we-done` | **Close the loop.** Before you call it a session, confirm nothing is still undecided — no half-decided suggestion, no unanswered question, no marker the diff left behind. A clean sweep answers in one line, and offers the audits when one is due; otherwise it names the blockers or asks you about the open calls. |
+| `/are-we-done` | **Close the loop.** Before you call it a session, confirm nothing is still undecided — no half-decided suggestion, no unanswered question, no marker the diff left behind. A clean sweep answers in one line, and asks about the audits only when one is due; otherwise it names the blockers or asks you about the open calls. |
 | `/ship-it` | **Ship.** Take the verified work as far as the repo's `GIT_WORKFLOW.md` says shipping goes — a PR ready for review, a merge, or confirmed running in every environment up to production. The first run in a repo writes that file with `/setup-git-workflow`. If a production release would also carry unreleased work by other people, it names whose and asks first. |
 | `/reground` | **Recover (as needed).** On longer follow-on sessions, if you start drifting from the main task, halt and re-anchor to codebase evidence before continuing. |
 | `/where-are-we` | **Re-enter (as needed).** Mid-session or back on Monday, ask "where are we?" and get what is done and what is left. If you have been away, it first reminds you what the task is. |
@@ -163,10 +163,11 @@ deferred, so the parking outlives the session that decided it (`/raise-issue` fi
 deserves a tracked issue). Blockers get a flat list — what broke, where, what it blocks. Genuinely open calls come back as questions with real options — do it
 now, defer, won't do — so the decision is yours to make rather than to approve. It fixes nothing and decides nothing for you, with one exception: when the answer is yes, or only open questions remain, it stops the leftover processes without asking, so the work tree folder can be deleted once the session closes. Anything kept, or held open by something outside the session, is named with its PID.
 
-On a close it also offers the audits as one chain — `/docs-audit`, then `/context-audit`, then
-`/memory-audit`, whichever are installed. The default answer is "not now" unless one of them last
-ran more than 30 days ago in this repo, or never has (the 30 is set in `tools/audit-runs/settings.json`), in which case it is "run the chain", and the
-question says which are due. The gate itself still edits nothing; each audit proposes its own
+On a close it also looks at the audits: `/docs-audit`, `/context-audit` and `/memory-audit`,
+whichever are installed. When one last ran more than 30 days ago in this repo, or never has, it asks
+whether to run them as one chain, recommends yes, and says which are due (the 30 is set in
+`tools/audit-runs/settings.json`). When none is due it doesn't ask: the last line says they were
+skipped and gives the commands to run them anyway. The gate itself still edits nothing; each audit proposes its own
 changes and waits for your yes. After the chain it sweeps once more, so the close-out reflects what
 the audits committed.
 
