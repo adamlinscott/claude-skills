@@ -105,7 +105,7 @@ you run it bare here, do not just press Enter.
 
 Two things in that summary are worth reading properly rather than nodding through:
 
-- **`clear-responses` is global.** It writes to `~/.claude/CLAUDE.md` and changes how Claude
+- **`non-technical-language` is global.** It writes to `~/.claude/CLAUDE.md` and changes how Claude
   writes in *every* project on this machine, not just the product repo. That is intended here.
   `node install.mjs --uninstall` removes it. It also leaves a `~/.claude/CLAUDE.md.bak` behind
   holding the previous version, refreshed every time the file changes.

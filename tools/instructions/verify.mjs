@@ -139,6 +139,18 @@ group("An orphaned marker is reported, not papered over");
   check("beta is still handled normally", countBlocks(out.next, "beta") === 1);
 }
 
+// ── Renamed blocks ──────────────────────────────────────────────────────────────────────────────
+group("A renamed block is carried over, not stranded");
+{
+  const renamed = [{ ...BLOCKS[0], name: "gamma", file: "gamma.md", title: "Gamma", body: "Gamma rule.", replaces: "alpha" }];
+  const old = applyBlocks(USER_TEXT, BLOCKS, ONLY_ALPHA).next;
+  const out = applyBlocks(old, renamed, new Set(["gamma"]), false);
+  check("old name is gone", countBlocks(out.next, "alpha") === 0);
+  check("new name appears once, with the new text", countBlocks(out.next, "gamma") === 1 && out.next.includes("Gamma rule."));
+  check("rename is idempotent", out.next === applyBlocks(out.next, renamed, new Set(["gamma"]), false).next);
+  check("a block under its old name can still be removed", applyBlocks(old, renamed, NONE).next.trim() === USER_TEXT.trim());
+}
+
 // ── Line endings ────────────────────────────────────────────────────────────────────────────────
 group("Line endings are preserved");
 {

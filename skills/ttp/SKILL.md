@@ -98,7 +98,7 @@ The rules above decide *what* to say and how much of it. These decide how the se
 are adapted from controlled-language practice — the discipline used for technical documentation
 written to be read once, correctly, by someone who may not share your vocabulary.
 
-- **One instruction per sentence, one idea per paragraph.** If an "and" joins two actions, split it.
+- **One idea per paragraph.** Split a sentence when it would take two readings, not to meet a length.
 - **Active voice, and name the actor.** "The migration drops the column", not "the column will be dropped".
 - **Simple tenses.** Present, past, future, imperative. "We received the report", not "we have received the report".
 - **One word, one meaning.** Pick a term for a thing and keep it for the whole reply. Rotating `verify` / `check` / `confirm` reads as three different acts.
