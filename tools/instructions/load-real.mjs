@@ -35,6 +35,7 @@ export function loadReal() {
         file,
         name: meta.name || fallback,
         title: meta.title || fallback,
+        replaces: meta.replaces || "",
         body: (m ? raw.slice(m[0].length) : raw).trim(),
       };
     })

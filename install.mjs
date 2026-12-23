@@ -49,7 +49,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { multiSelect, chooseAction, clearScreen, canPrompt, closeInput, readKey, style, wrap } from "./lib/wizard.mjs";
-import { blockPattern, applyBlocks, detectEol } from "./lib/claude-md.mjs";
+import { blockPattern, adoptRenamed, applyBlocks, detectEol } from "./lib/claude-md.mjs";
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoSkillsDir = path.join(repoRoot, "skills");
@@ -1127,7 +1127,7 @@ function summaryLines({ stableSkills, linkedStable, selectedSkills, betaItems, a
     if (drop.length) lines.push(`disable: ${drop.join(", ")}`);
   }
 
-  // A managed block goes into the GLOBAL CLAUDE.md, which "enable: Clear responses" does not
+  // A managed block goes into the GLOBAL CLAUDE.md, which "enable: Non-technical language" does not
   // convey at all. On the guided track especially, the person confirming has no other way to
   // learn that this changes Claude in every project on the machine.
   if (wantInstructions !== null && wantInstructions.size) {
@@ -2108,6 +2108,7 @@ function loadInstructionBlocks() {
         name: meta.name || fallback,
         title: meta.title || fallback,
         summary: meta.summary || "",
+        replaces: meta.replaces || "", // the block's previous name, if it was renamed
         // An instruction block writes to the GLOBAL CLAUDE.md, so it is off for both tracks
         // unless it says otherwise. `default:` was the old spelling and was never read.
         defaults: frontmatterDefaults(meta, { dev: false, nontech: false }, `instructions/${file}`),
@@ -2119,7 +2120,7 @@ function loadInstructionBlocks() {
 
 function readInstalledBlockNames(blocks) {
   if (!fs.existsSync(globalClaudeMd)) return new Set();
-  const content = fs.readFileSync(globalClaudeMd, "utf8");
+  const content = adoptRenamed(fs.readFileSync(globalClaudeMd, "utf8"), blocks);
   return new Set(blocks.filter((b) => blockPattern(b.name).test(content)).map((b) => b.name));
 }
 

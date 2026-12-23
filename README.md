@@ -61,6 +61,22 @@ What has *not* moved inside the model is the two ends of the conversation:
   not been delivered. Hence the length caps, the plain-English rules, the ban on showing raw
   diffs to someone who does not read code, and `/ttp`.
 
+**The principle: let Claude do what it does best.** What this collection adds is a predictable, easy
+way to work with it, without explaining the same task every time. So everything here has to be one
+of these:
+
+- **Instructions for a specific task**, such as the audit skills.
+- **A way to control what work costs**, such as the agents, each on its own model and effort.
+- **A technique asked for on purpose.** Claude might review its own work with a fresh agent;
+  `/fresh-eyes` makes sure of it.
+- **A fixed point in a workflow**, such as `/are-we-done`: Claude has full freedom to do the work,
+  then a routine closes it the same way each time.
+- **Something only you or your team can know**, such as the optional global instructions. These state
+  preferences and team rules, never corrections to a model's habits, which go stale with the next
+  release.
+
+Anything that fits none of them is a candidate for retirement.
+
 So the reliable ones here are less "Claude can now do X" and more "the prompt you would have
 written, if you'd had twenty minutes and remembered everything". That is why so much of this
 collection is questions and report formats rather than clever machinery — and it is the reason a
@@ -458,7 +474,7 @@ machine pick Advanced because it says it is for them, and everyone else takes Si
 | Install | Who it is for |
 |---|---|
 | **Advanced install** | Developers. Every skill, and you pick which ones from a checklist. This is the default answer. |
-| **Simple install** | People who do not write code. A small set for describing problems, writing them up, finding your place again, and closing out — `/raise-issue`, `/ttp`, `/where-are-we`, `/are-we-done`, and the audits it offers (`/docs-audit`, `/context-audit`, `/memory-audit`) — plus the agents, and plain-English replies in every project on the machine. Nothing to choose. |
+| **Simple install** | People who do not write code. A small set for describing problems, writing them up, finding your place again, and closing out — `/raise-issue`, `/ttp`, `/where-are-we`, `/are-we-done`, and the audits it offers (`/docs-audit`, `/context-audit`, `/memory-audit`) — plus the agents, and replies in non-technical language in every project on the machine. Nothing to choose. |
 
 > [!WARNING]
 > **Simple is not a smaller Advanced, and if you write code you do not want it.** It is a
@@ -505,7 +521,7 @@ Two more details worth knowing before you automate it. With no terminal to promp
 get the developer defaults, which now means *the skills that track defaults to* rather than
 literally all of them — `/raise-issue` is off for developers, so it will not appear. And an
 unattended run (`-y`, or no terminal) never switches on anything still in development, so the
-plain-English replies — currently a beta feature — need either a real run you can watch or an
+`non-technical-language` replies — currently a beta feature — need either a real run you can watch or an
 explicit `--beta`.
 
 If you are running this on a colleague's machine, the installer is one step of about nine.
@@ -518,28 +534,17 @@ Alongside the skills, the installer offers optional instructions for your **glob
 
 | Instruction | Status | What it does |
 |---|---|---|
-| `clear-responses` | beta | Plain, direct wording in every reply Claude writes to you: short sentences, active voice, one word per concept. Scoped to prose you read — never code, commits, files, reasoning, or subagent instructions, and it never downgrades a precise technical term to a vaguer one. |
+| `non-technical-language` | beta | For people who don't code; most developers won't want it. Replies use everyday language and few technical terms, and describe changes by their effect rather than how the code works. Applies to replies only, never code, commits, files or instructions to other agents. Was called `clear-responses`. |
 | `docs-policy` | beta | When the code and a doc that describes it disagree, follow the code and name the stale doc; on a conflict with an ADR or contract, stop and ask. Plans, research and status go to the tracker, and the repo gets only what the code cannot show. Stops most of what `/docs-audit` clears from being written. |
-| `model-calibration` | beta | Anthropic's own recommended prompt snippets, reproduced verbatim: how much Claude says, how it formats a reply, how long the files it writes run, when it narrates, when it corrects itself, when it delegates, and staying inside the scope you asked for. |
+| `model-calibration` | beta | A few working preferences: do what was asked and report extras instead of doing them, when to ask, say the plan first, lead with the outcome, write plainly. |
 
-`clear-responses` is useful when Claude is being read by someone less technical, or by someone
-reading English as a second language, and you want that everywhere rather than per-session. It is
-**not** `/ttp` — it changes how sentences read, not how much Claude says or who decides what.
+`non-technical-language` suits a hobbyist building with Claude, or non-technical colleagues who use it at
+work. It simplifies the wording without turning replies into lessons. It is **not** `/ttp`, which makes
+replies shorter for anyone, developers included.
 
-`model-calibration` collects the prompt snippets Anthropic publishes in the guides for Claude
-Opus 5, Claude Opus 5.6, Claude Fable 5.1, and the cross-model best-practices page — the ones that make sense
-switched on everywhere rather than per-task. They are reproduced **verbatim**, not paraphrased:
-the wording has been tested, and rewriting it would be guessing at which parts were load-bearing.
-
-Many recent-model defaults pull towards *more* — longer replies, longer documents, more delegation,
-more scope — so the block is mostly a set of brakes. The exception is progress updates, which it asks
-for. It is the right
-home for them because none of it is a workflow; it is ambient behaviour, and restating it inside
-every skill would be worse. It also carries one instruction about what **not** to add back: no
-"double-check your work", which now compounds with self-checking the model already does.
-
-It is a real chunk of your global `CLAUDE.md` — around 135 lines — which is a cost worth knowing
-about. It replaces rather more than that in ad-hoc rules for most people.
+`model-calibration` used to be about 135 lines of Anthropic's published prompt snippets. Most corrected
+the habits of one older model, and newer models either no longer need them or are held back by them,
+so only the preferences are left. If you have the old version, `node install.mjs --refresh` replaces it.
 
 `docs-policy` is the cheap half of `/docs-audit`: it keeps new plans and code tours out of the
 repo, so the audit has less to clear. Adding it means re-running the installer with beta ticked. A direct request still wins, so asking for a doc gets you one.
